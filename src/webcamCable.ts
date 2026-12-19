@@ -9,12 +9,12 @@ import { webcamFit, webcams } from './webcams';
 
 export function webcamCable(setup: Setup) {
   const { webcam, monitors, deskId, riser, pcMount } = setup;
-  if (!webcam) return;
+  if (!setup.ergoArch || !webcam) return;
   const rigs = monitors.screens.map((_, i) => screenRig(monitors, i, deskId, riser));
   const index = ergoArchScreenIndex(monitors.screens, rigs);
   const route = monitorCableRoute(monitors, index, deskId, riser);
   if (!route) return;
-  const fit = webcamFit(monitors.screens[index], webcam, setup.ergoArch ? setup.ergoArchHeight ?? 0 : undefined);
+  const fit = webcamFit(monitors.screens[index], webcam, setup.ergoArchHeight ?? 0);
   const local = (x: number, y: number, z: number) =>
     new Vector3(x,y,z).applyEuler(route.rotation).add(new Vector3(...rigs[index].vesa));
   const [x,y,z] = fit.seat;

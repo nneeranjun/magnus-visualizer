@@ -106,20 +106,20 @@ function C920s() {
   </>;
 }
 
-export default function WebcamScene({ screen, id, lightHeight }: { screen: Monitor; id: WebcamId; lightHeight?: number }) {
-  const { seat, centerY, gap, hinge, outlet, light } = webcamFit(screen,id,lightHeight);
+export default function WebcamScene({ screen, id, lightHeight }: { screen: Monitor; id: WebcamId; lightHeight: number }) {
+  const { seat, centerY, gap, hinge, outlet } = webcamFit(screen,id,lightHeight);
   const spec = webcams[id];
   const neck = centerY - spec.bodyHeight / 2 - 4;
-  const drop = light ? 12 : 31;
+  const drop = 12;
   const run = hinge-gap-3;
   return <group name="webcam" position={position(seat)}>
-    {light && <Saddle/>}
-    <group name="webcam-monitor-clip">
+    <Saddle/>
+    <group name="webcam-adapter-clip">
       <Block at={[0,2,-hinge/2]} size={[spec.clipWidth,4,hinge+3]} radius={1.5}/>
       <Block at={[0,-1,1.5]} size={[spec.clipWidth,10,3]}/>
       <Drum axis="x" at={[0,2,-hinge]} r={3} length={spec.clipWidth} color={graphite}/>
       <Block at={[0,2-drop/2,-hinge+run/2]} size={[spec.clipWidth-5,4,Math.hypot(run,drop)]} tilt={Math.atan2(drop,run)}/>
-      <Block at={[0,2-drop,-gap-2]} size={[spec.clipWidth-4,light?10:21,4]} color="#343537"/>
+      <Block at={[0,2-drop,-gap-2]} size={[spec.clipWidth-4,10,4]} color="#343537"/>
       {id === 'brio500' ? <>
         <Drum axis="y" at={[0,4+neck/2,0]} r={10} length={neck+1}/>
         <Drum axis="y" at={[0,5.5,0]} r={11} length={3} color={graphite}/>

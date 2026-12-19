@@ -136,8 +136,7 @@ export default function App() {
   const { deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters } = active;
   const automaticStrip = hasCables(active);
   const lightCompatible = monitors.screens.some(acceptsErgoArch);
-  const cameraSpec = active.webcam && webcams[active.webcam];
-  const webcamPicker = <WebcamPicker setup={active} available={lightCompatible} onChange={webcam => change({webcam})}/>;
+  const cameraSpec = lightCompatible && active.ergoArch && active.webcam && webcams[active.webcam];
   const hasMonitor = monitors.screens.some((screen) => !screen.laptop);
   const screenIndices = monitors.screens.flatMap((screen, index) => screen.laptop ? [] : [index]);
   const rgbStrip = magrgbGeometry(deskId);
@@ -579,7 +578,6 @@ export default function App() {
               </div>}
             </div>
             <div className="control-group accessory-control configuration-panel" {...sectionProps('peripherals')}>
-              {panel === 'peripherals' && webcamPicker}
               <label className="monitor-field stacked-field"><span>Keyboard & mouse</span>
                 <select value={active.keyboard ?? ''} onChange={(event) => {
                   const keyboard = keyboardIds.find((id) => id === event.target.value);
@@ -781,12 +779,13 @@ export default function App() {
               <div {...accessoryPanel('ergo')}>
                 {!lightCompatible && <p className="secondary">Use a landscape monitor to attach the ErgoArch.</p>}
                 {lightCompatible && <label><input type="checkbox" checked={!!active.ergoArch}
-                  onChange={(event) => change({ ergoArch: event.target.checked ? true : undefined, ergoArchOff: undefined, ergoArchHeight: undefined })} /> {ergoArchSpec.name}</label>}
+                  onChange={(event) => change({ ergoArch: event.target.checked ? true : undefined, ergoArchOff: undefined, ergoArchHeight: undefined, webcam: undefined })} /> {ergoArchSpec.name}</label>}
                 {lightCompatible && active.ergoArch && <label className="accessory-settings">
                   <input type="checkbox" checked={!active.ergoArchOff}
                     onChange={(event) => change({ ergoArchOff: event.target.checked ? undefined : true })} /> Task light on
                 </label>}
-                {panel === 'ergo' && lightCompatible && active.ergoArch && webcamPicker}
+                {panel === 'ergo' && lightCompatible && active.ergoArch &&
+                  <WebcamPicker setup={active} onChange={webcam => change({ webcam })}/>}
                 {lightCompatible && active.ergoArch && <small className="secondary">Drag the bar or arm to adjust height. Remove the light before rotating the display.</small>}
               </div>
               <div {...accessoryPanel('rgb')}>

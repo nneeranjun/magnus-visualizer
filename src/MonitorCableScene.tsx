@@ -85,7 +85,7 @@ export default function MonitorCableScene({ setup, trayOnly, hideDisplays }: {
   }
   return <group name="monitor-cable-routing">
     {camera && plug && direction && <group name="webcam-usb">
-      <CableTube path={trayOnly || (hideDisplays && !setup.ergoArch) ? camera.inside : camera.path} radius={1.65} color="#232428"/>
+      <CableTube path={trayOnly ? camera.inside : camera.path} radius={1.65} color="#232428"/>
       <mesh position={plug.clone().addScaledVector(direction,-10).multiplyScalar(mm(1)).toArray()}
         rotation-y={Math.atan2(direction.x,direction.z)} castShadow>
         <boxGeometry args={[mm(setup.webcam === 'brio500' ? 11 : 16), mm(7), mm(20)]}/>

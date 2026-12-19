@@ -1,22 +1,19 @@
 import { expect, it } from 'vitest';
 import { ergoArchGeometry, ergoArchSpec } from '../src/ergoArch';
-import { makeLayout, makeLaptopLayout, screenRig, screenSize } from '../src/monitors';
+import { makeLayout, makeLaptopLayout, screenRig } from '../src/monitors';
 import { defaultPcMount, pcMountGeometry } from '../src/pcMount';
 import { defaultSetup, parseSetup } from '../src/setup';
 import { shareHash, sharedSetup } from '../src/sharing/links';
 import { adapter, webcamFit, webcams } from '../src/webcams';
 import { webcamCable } from '../src/webcamCable';
 
-it.each(['brio500','c920s'] as const)('seats %s on a display and tracks the magnetic mount throughout travel', webcam => {
+it.each(['brio500','c920s'] as const)('keeps %s on the ErgoArch magnetic mount throughout travel', webcam => {
   const spec = webcams[webcam];
   expect(spec.mass).toBeLessThanOrEqual(adapter.limit);
   expect(spec.clipWidth).toBeLessThanOrEqual(adapter.width);
   for (const preset of ['single','ultrawide','stacked'] as const) {
     const monitors = makeLayout(preset);
     for (const screen of monitors.screens) {
-      const bare = webcamFit(screen, webcam);
-      expect(bare.seat[1]).toBe(screenSize(screen).height/2 - screen.offsetY);
-      expect(bare.gap).toBe(screen.depth);
       for (const offset of [-100,0,100]) {
         const { light } = ergoArchGeometry(screen,offset);
         const fit = webcamFit(screen,webcam,offset);
@@ -42,6 +39,16 @@ it('keeps older links camera-free and rejects unknown models', () => {
   expect(parseSetup({...defaultSetup,version:20})).toEqual(defaultSetup);
   expect(() => parseSetup({...defaultSetup,webcam:'invalid'})).toThrow(/webcam/);
   for (const monitors of [makeLayout('empty'),makeLaptopLayout()]) {
-    expect(webcamCable({...defaultSetup,webcam:'brio500',monitors})).toBeUndefined();
+    expect(webcamCable({...defaultSetup,webcam:'brio500',ergoArch:true,monitors})).toBeUndefined();
   }
+});
+
+it('drops standalone webcams but keeps them when the mounted light is switched off', () => {
+  const setup = { ...defaultSetup, monitors: makeLayout('single'), webcam: 'brio500' as const };
+  expect(webcamCable(setup)).toBeUndefined();
+  expect(parseSetup(setup).webcam).toBeUndefined();
+  expect(sharedSetup(shareHash(setup))).toEqual({ ...defaultSetup, monitors: setup.monitors });
+  const unlit = { ...setup, ergoArch: true as const, ergoArchOff: true as const };
+  expect(parseSetup(unlit)).toEqual(unlit);
+  expect(webcamCable(unlit)).toBeDefined();
 });

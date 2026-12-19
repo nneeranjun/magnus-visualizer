@@ -294,7 +294,7 @@ export function parseSetup(value: unknown): Setup {
     ...(casters && { casters }),
     ...(magpad && { magpad }),
     ...(powerStrip && { powerStrip }),
-    ...(webcam && { webcam }),
+    ...(ergoArch && webcam && { webcam }),
     ...(ergoArch && { ergoArch }),
     ...(ergoArch && ergoArchOff && { ergoArchOff }),
     ...(ergoArch && ergoArchHeight !== undefined && { ergoArchHeight }),

@@ -1,5 +1,5 @@
 import { ergoArchGeometry, ergoArchSpec } from './ergoArch';
-import { curveDepth, headOffset, screenSize, type Monitor } from './monitors';
+import { curveDepth, headOffset, type Monitor } from './monitors';
 import type { Point } from './setup';
 
 // Logitech setup guides, dimensions incl. clip (mm), mass (g), captive lead (mm).
@@ -25,17 +25,14 @@ export function isWebcam(id: unknown): id is WebcamId {
 // Secretlab ErgoArch assembly guide p. 5. The magnetic saddle carries
 // the webcam's own clip. Ridge dimensions and clip contacts are estimates.
 export const adapter = { limit: 165, width: 52, depth: 18, rise: 22 };
-export function webcamFit(screen: Monitor, id: WebcamId, lightHeight?: number) {
+export function webcamFit(screen: Monitor, id: WebcamId, lightHeight: number) {
   const spec = webcams[id];
-  const light = lightHeight === undefined ? undefined : ergoArchGeometry(screen, lightHeight).light;
-  const top = screenSize(screen).height / 2 - screen.offsetY;
+  const light = ergoArchGeometry(screen, lightHeight).light;
   const back = headOffset - curveDepth(screen.offsetX, screen.radius);
-  const seat: Point = light
-    ? [0, light[1] + ergoArchSpec.diameter / 2 + adapter.rise, light[2] + adapter.depth / 2]
-    : [-screen.offsetX, top, back + screen.depth];
-  const gap = light ? adapter.depth : screen.depth;
+  const seat: Point = [0, light[1] + ergoArchSpec.diameter / 2 + adapter.rise, light[2] + adapter.depth / 2];
+  const gap = adapter.depth;
   const centerY = spec.height - spec.bodyHeight / 2 - 6;
   const hinge = Math.max(gap + 6, spec.depth - spec.bodyDepth / 2 - 4);
   const outlet: Point = [0, centerY, -spec.bodyDepth / 2];
-  return { seat, gap, centerY, hinge, outlet, light, back };
+  return { seat, gap, centerY, hinge, outlet, back };
 }
