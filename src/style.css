@@ -225,7 +225,7 @@ main{height:calc(100dvh - var(--bar));position:relative;background:radial-gradie
  .bar .save svg{display:block}
  .bar button span{display:none}
  .dock{padding:3px;gap:1px;border-radius:15px;max-height:calc(100% - var(--sheet) - 3 * var(--edge))}
- .dock button{flex-basis:clamp(44px,calc((100dvh - var(--bar) - var(--sheet) - 46px) / 7),54px);font-size:10px;gap:3px}
+ .dock button{flex-basis:clamp(44px,calc((100dvh - var(--bar) - var(--sheet) - 46px) / 6),54px);font-size:10px;gap:3px}
  .dock [aria-expanded=true]::after{left:-3px}
  .dock svg{width:20px;height:20px}
  .controls{top:auto;bottom:var(--edge);left:var(--edge);width:auto;right:var(--edge);max-height:var(--sheet)}

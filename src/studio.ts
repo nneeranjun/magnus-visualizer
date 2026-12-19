@@ -1,14 +1,14 @@
-import { Cable, Headphones, Keyboard, Layers, Monitor, Sun, Table2 } from 'lucide-react';
+import { Cable, Keyboard, Layers, Monitor, Sun, Table2 } from 'lucide-react';
 
 export const sections = {
   desk: ['Desk', Table2], monitors: ['Monitors', Monitor], accessories: ['Accessories', Layers],
-  peripherals: ['Peripherals', Keyboard], audio: ['Audio', Headphones], lighting: ['Lighting', Sun], cables: ['Cables', Cable],
+  peripherals: ['Peripherals', Keyboard], lighting: ['Lighting', Sun], cables: ['Cables', Cable],
 } as const;
 export type Section = keyof typeof sections;
 export const categories = {
   riser:'accessories', mat:'accessories', pc:'accessories', hanger:'accessories', casters:'accessories',
   keyboardMouse:'peripherals', hub:'peripherals', audioInterface:'peripherals',
-  ethernet:'accessories', boom:'audio', speakers:'audio', ergo:'lighting', rgb:'lighting',
+  ethernet:'accessories', boom:'accessories', speakers:'accessories', ergo:'lighting', rgb:'lighting',
 } as const;
 export type AccessoryId = keyof typeof categories;
 export type Target = Section | AccessoryId;

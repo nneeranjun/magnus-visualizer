@@ -591,7 +591,7 @@ export default function App() {
               </div>}
               </div>}
             </div>
-            {(panel==='accessories'||panel==='lighting'||panel==='audio'||panel==='peripherals') &&
+            {(panel==='accessories'||panel==='lighting'||panel==='peripherals') &&
               <div className="products">
                 {accessories.filter(item=>categories[item.id]===panel).map(({id,label,installed,available,icon: Icon})=>
                   <button key={id} onClick={()=>{open(id);if(!installed && available)add[id]()}}>
