@@ -1,4 +1,5 @@
-import { tabletop, parseDevice } from './tabletop';
+import { tabletop } from './tabletop';
+import { addPeripheral, PeripheralDetails, peripheralLabels } from './panels/PeripheralDetails';
 import { adapter, webcams } from './webcams';
 import { WebcamPicker } from './panels/WebcamPicker';
 import { useNotice } from './useNotice';
@@ -8,7 +9,7 @@ import { sharedSetup } from './sharing/links';
 import { CablesPanel } from './panels/CablesPanel';
 import { ShopPanel } from './shop/ShopPanel';
 import { microphones, type MicModel } from './microphones';
-import { PanelLeftClose, PanelLeftOpen, ShoppingCart, Box, Check, ChevronDown, ChevronLeft, CirclePlus, Info, Maximize, Redo2, RotateCcw, Undo2, Upload, X, Save } from 'lucide-react';
+import { PanelLeftClose, PanelLeftOpen, ShoppingCart, Box, Check, ChevronDown, ChevronLeft, CirclePlus, Info, Keyboard, Maximize, Redo2, RotateCcw, SlidersHorizontal, Undo2, Upload, Usb, X, Save } from 'lucide-react';
 import { sections, categories, togglePanel, type Panel, type Section, type Target, type AccessoryId } from './studio';
 import { travel, useStore, useHistory } from './store';
 import type { SnapGuide } from './monitorSnap';
@@ -28,7 +29,7 @@ import { hasCables, powerStripSpec, rgbOutlet } from './powerStrip';
 import { acceptsErgoArch, ergoArchSpec } from './ergoArch';
 import { magrgbColors, magrgbGeometry, magrgbSpec, type MagrgbColor } from './magrgb';
 import { cableKitSpec } from './cableKit';
-import { keyboardIds, keyboards, mouseSpec } from './desktopDevices';
+import { keyboards, mouseSpec } from './desktopDevices';
 import { boomRearSlots, boomSpec, defaultBoomPose, speakers, type SpeakerModel, speakerMounts, speakerSpec, type BoomSide } from './audioAccessories';
 import { riserPlacement, riserSpec } from './riser';
 import { fitOnInstalledRiser, fitRiser } from './riserFit';
@@ -56,6 +57,8 @@ class ViewportBoundary extends Component<{ children: ReactNode }, { failed: bool
 const viewLabels: Record<View, string> = {
   perspective: 'Perspective', front: 'Front', rear: 'Rear', top: 'Top', tray: 'Tray', mount: 'Clamps',
 };
+
+const peripheralIcons = { keyboardMouse: Keyboard, hub: Usb, audioInterface: SlidersHorizontal } as const;
 
 const mmText = (value: number) => new Intl.NumberFormat('en-US').format(value);
 
@@ -147,7 +150,10 @@ export default function App() {
     [deskId, monitors, riser, active.speakerPositions]);
   const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, speakerStands: active.speakerStands, speakerPositions: active.speakerPositions }).length > 0,
     [deskId, monitors, riser, active.speakerStands, active.speakerPositions]);
-  const accessories: { id: AccessoryId; label: string; installed: boolean; available: boolean }[] = [
+  const accessories: { id: AccessoryId; label: string; installed: boolean; available: boolean; icon?: typeof Keyboard }[] = [
+    { id: 'keyboardMouse', label: peripheralLabels.keyboardMouse, installed: !!active.keyboard, available: true, icon: peripheralIcons.keyboardMouse },
+    { id: 'hub', label: peripheralLabels.hub, installed: !!active.hub, available: true, icon: peripheralIcons.hub },
+    { id: 'audioInterface', label: peripheralLabels.audioInterface, installed: !!active.audioInterface, available: true, icon: peripheralIcons.audioInterface },
     { id: 'riser', label: 'Desk riser', installed: !!riser, available: true },
     { id: 'mat', label: 'MAGPAD', installed: !!magpad, available: true },
     { id: 'pc', label: 'PC mount', installed: !!pcMount, available: true },
@@ -170,6 +176,8 @@ export default function App() {
     hanger:()=>changeHanger(defaultHanger), casters:()=>changeCasters({locked:true}), ethernet:()=>changeEthernet('right'),
     boom:()=>mountBoom('left'), speakers:()=>toggleSpeakers(true), ergo:()=>change({ergoArch:true,ergoArchOff:undefined,ergoArchHeight:undefined}),
     rgb:()=>change({magrgb:'purple'}),
+    keyboardMouse:()=>change(addPeripheral('keyboardMouse')), hub:()=>change(addPeripheral('hub')),
+    audioInterface:()=>change(addPeripheral('audioInterface')),
   };
   const riserX = riser && Math.round(riserPlacement(deskId, riser.x).x);
   const { boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions } = active;
@@ -583,45 +591,17 @@ export default function App() {
               </div>}
               </div>}
             </div>
-            <div className="control-group accessory-control configuration-panel" {...sectionProps('peripherals')}>
-              <label className="monitor-field stacked-field"><span>Keyboard & mouse</span>
-                <select value={active.keyboard ?? ''} onChange={(event) => {
-                  const keyboard = keyboardIds.find((id) => id === event.target.value);
-                  change({ keyboard, mouse: keyboard ? true : undefined });
-                }}>
-                  <option value="">None</option>
-                  {keyboardIds.map((id) => <option key={id} value={id}>{keyboards[id].name}</option>)}
-                </select>
-              </label>
-              <label className="monitor-field stacked-field"><span>Thunderbolt hub or dock</span>
-                <select value={active.hub?.model ?? ''} onChange={({ target }) => change({
-                  hub: target.value ? parseDevice('hub', { model: target.value, position: active.hub?.position, surface: active.hub?.surface }) : undefined
-                })}>
-                  <option value="">None</option>
-                  {Object.entries(tabletop.hub).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
-                </select>
-              </label>
-              <p className="secondary">Drag the hub or dock onto the riser when installed. The keyboard and {mouseSpec.name} move together.</p>
-            </div>
-
-            {(panel==='accessories'||panel==='lighting'||panel==='audio') && <>
+            {(panel==='accessories'||panel==='lighting'||panel==='audio'||panel==='peripherals') &&
               <div className="products">
-                {accessories.filter(item=>categories[item.id]===panel).map(({id,label,installed,available})=>
+                {accessories.filter(item=>categories[item.id]===panel).map(({id,label,installed,available,icon: Icon})=>
                   <button key={id} onClick={()=>{open(id);if(!installed && available)add[id]()}}>
-                    <img alt="" src={'/products/'+id+'.webp'}/>{label}
+                    {Icon ? <div className="product-illustration"><Icon aria-hidden="true" /></div> : <img alt="" src={'/products/'+id+'.webp'}/>}
+                    {label}
                     {installed?<Check aria-label="Installed" className="badge"/>:available?<CirclePlus aria-label="Add" className="plus"/>:<small>Unavailable</small>}
                   </button>)}
-              </div>
-              {panel === 'audio' && <label className="monitor-field stacked-field"><span>Audio interface</span>
-                <select value={active.audioInterface?.model ?? ''} onChange={({ target }) => change({
-                  audioInterface: target.value ? parseDevice('audioInterface', { model: target.value, position: active.audioInterface?.position, surface: active.audioInterface?.surface }) : undefined
-                })}>
-                  <option value="">None</option>
-                  {Object.entries(tabletop.audioInterface).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
-                </select>
-                {active.audioInterface && active.riser && <small>Drag the interface onto the riser to place it there.</small>}
-              </label>}
-            </>}
+              </div>}
+            {(selectedAccessory === 'keyboardMouse' || selectedAccessory === 'hub' || selectedAccessory === 'audioInterface') &&
+              <PeripheralDetails id={selectedAccessory} setup={active} change={change} />}
               <div {...accessoryPanel('riser')}>
                 <label><input type="checkbox" checked={!!riser} onChange={toggleRiser} /> {riserSpec.name}</label>
                 {riser && <div className="accessory-detail-options">
