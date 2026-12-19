@@ -8,6 +8,32 @@ import type { Setup } from './setup';
 // working clearance for extended parts and controls.
 export const dialProjection = 13.56;
 export const tabletop = {
+  hub: {
+    element: {
+      name: 'CalDigit Element Hub · Thunderbolt 4',
+      width: 114,
+      depth: 70,
+      height: 18,
+      note: 'Host port on the right. Port spacing and feet estimated.',
+      source: 'https://www.caldigit.com/element-hub-support/',
+    },
+    owc: {
+      name: 'OWC Thunderbolt 5 Hub',
+      width: 178,
+      depth: 78,
+      height: 22,
+      note: 'Port spacing, power button and feet estimated.',
+      source: 'https://www.owc.com/solutions/thunderbolt-5-hub',
+    },
+    ts4: {
+      name: 'CalDigit TS4 · upright dock',
+      width: 42,
+      depth: 113,
+      height: 141,
+      note: 'Upright. Fins and port centers estimated from the chassis drawing.',
+      source: 'https://www.caldigit.com/ts4-support/',
+    },
+  },
   charger: {
     belkin: {
       name: 'Belkin BoostCharge Pro 3-in-1',
@@ -84,6 +110,10 @@ function keyboardArea(s: Surface): Rect | undefined {
 }
 
 export function footprint(s: Surface, kind: DeviceKind) {
+  if (kind === 'hub' && s.hub) {
+    const { width, depth, height } = tabletop.hub[s.hub.model];
+    return { left: width / 2, right: width / 2, back: depth / 2, front: depth / 2, height };
+  }
   if (kind === 'charger' && s.charger) {
     const spec = tabletop.charger[s.charger.model];
     const cube = s.charger.model === 'anker';
@@ -117,7 +147,12 @@ function place(s: Surface, kind: DeviceKind, requested: DeviceOffset | undefined
   const { front } = deskGeometry(s.deskId, 0);
   const half = getDesk(s.deskId).width / 2;
   const target: DeviceOffset =
-    requested ?? (kind === 'charger' ? [half - 125, front - 210] : [-half + 165, front - 135]);
+    requested ??
+    (kind === 'hub'
+      ? [-half + 165, front - 310]
+      : kind === 'charger'
+        ? [half - 125, front - 210]
+        : [-half + 165, front - 135]);
   return nearestPosition(s, f, target, obstacles);
 }
 
@@ -125,19 +160,30 @@ function obstacles(s: Surface) {
   const keys = keyboardArea(s);
   return keys ? [keys] : [];
 }
+// Preserve the placement priority of existing setups when adding a hub.
+const kinds = ['charger', 'audioInterface', 'hub'] as const satisfies readonly DeviceKind[];
 export function devicePositions(s: Surface) {
   const occupied = obstacles(s);
-  const charger = s.charger && place(s, 'charger', s.charger.position, occupied);
-  if (charger) occupied.push(area(s, 'charger', charger));
-  const audioInterface = s.audioInterface && place(s, 'audioInterface', s.audioInterface.position, occupied);
-  return { charger, audioInterface };
+  const positions: Partial<Record<DeviceKind, DeviceOffset>> = {};
+  for (const kind of kinds) {
+    const device = s[kind];
+    if (!device) continue;
+    const point = place(s, kind, device.position, occupied);
+    if (point) {
+      positions[kind] = point;
+      occupied.push(area(s, kind, point));
+    }
+  }
+  return positions;
 }
 
 export function moveTableDevice(s: Surface, kind: DeviceKind, target: DeviceOffset) {
   const occupied = obstacles(s);
-  const other = kind === 'charger' ? 'audioInterface' : 'charger';
-  const fixed = devicePositions(s)[other];
-  if (fixed) occupied.push(area(s, other, fixed));
+  const positions = devicePositions(s);
+  for (const other of kinds) {
+    const point = positions[other];
+    if (other !== kind && point) occupied.push(area(s, other, point));
+  }
   return place(s, kind, target, occupied);
 }
 
@@ -146,7 +192,7 @@ export function keyboardFits(s: Surface, deviceOffset: DeviceOffset) {
   const positions = devicePositions(s);
   return (
     !keys ||
-    (['charger', 'audioInterface'] as const).every((kind) => {
+    kinds.every((kind) => {
       const point = positions[kind];
       return !point || !overlaps(keys, area(s, kind, point));
     })

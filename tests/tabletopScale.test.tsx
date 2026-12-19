@@ -6,9 +6,26 @@ import { defaultSetup } from '../src/setup';
 
 import { footprint } from '../src/tabletop';
 
-const { Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, CylinderGeometry, TorusGeometry, PlaneGeometry } =
-  THREE;
-extend({ Group, Mesh, MeshStandardMaterial, MeshBasicMaterial, CylinderGeometry, TorusGeometry, PlaneGeometry });
+const {
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  MeshBasicMaterial,
+  ExtrudeGeometry,
+  CylinderGeometry,
+  TorusGeometry,
+  PlaneGeometry,
+} = THREE;
+extend({
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  MeshBasicMaterial,
+  ExtrudeGeometry,
+  CylinderGeometry,
+  TorusGeometry,
+  PlaneGeometry,
+});
 
 function sizeMm(object: THREE.Object3D) {
   return new THREE.Box3().setFromObject(object, true).getSize(new THREE.Vector3()).multiplyScalar(1000).toArray();
@@ -77,6 +94,23 @@ test('tabletop models use metre-scale geometry', async () => {
           }[model],
         );
       }
+    }
+    for (const [model, dimensions] of [
+      ['element', [114, 18, 70]],
+      ['owc', [178, 22, 78]],
+      ['ts4', [42, 141, 113]],
+    ] as const) {
+      const setup = { ...defaultSetup, hub: { model } };
+      await act(async () => {
+        root.render(<TabletopScene setup={setup} />);
+      });
+      scene.updateMatrixWorld(true);
+      const group = scene.getObjectByName('hub')!;
+      const bounds = new THREE.Box3().setFromObject(group, true);
+      expect(bounds.min.y).toBeCloseTo(0, 6);
+      matches(sizeMm(group), [...dimensions]);
+      const f = footprint(setup, 'hub')!;
+      matches([f.left + f.right, f.height, f.back + f.front], [...dimensions]);
     }
   } finally {
     await act(async () => root.unmount());

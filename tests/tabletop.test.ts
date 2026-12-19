@@ -110,3 +110,29 @@ it('lets devices slide under a monitor only when the lower bezel clears them', (
   setBottom(40);
   expect(moveTableDevice(s, 'audioInterface', target)).not.toEqual(target);
 });
+
+it.each(['element', 'owc', 'ts4'] as const)('fits and shares the %s alongside other devices', (model) => {
+  for (const deskId of deskIds) {
+    const setup: Setup = {
+      ...pair,
+      deskId,
+      hub: { model, position: [0, -115] },
+      riser: { id: riserSpec.id, x: 0 },
+    };
+    const points = devicePositions(setup);
+    expect(points.hub).toBeDefined();
+    if (model === 'ts4') expect(points.hub![1]).toBeGreaterThan(-115);
+    else expect(points.hub).toEqual([0, -115]);
+    for (const kind of ['charger', 'audioInterface'] as const) {
+      expect(points[kind]).toBeDefined();
+      expect(moveTableDevice(setup, 'hub', points[kind]!)).not.toEqual(points[kind]);
+      expect(moveTableDevice(setup, kind, points.hub!)).not.toEqual(points.hub);
+    }
+    expect(sharedSetup(shareHash(setup))).toEqual(setup);
+  }
+});
+
+it('loads pre-hub links and rejects invalid hub data', () => {
+  expect(parseSetup({ ...pair, version: 22 })).toEqual(pair);
+  expect(() => parseSetup({ ...pair, hub: { model: 'anker' } })).toThrow(/device/);
+});

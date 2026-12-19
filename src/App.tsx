@@ -424,7 +424,7 @@ export default function App() {
   const saveAdjustment = useCallback((before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide) => {
     const current = useStore.getState().active;
     if (current.monitors !== before.monitors || current.cover !== before.cover || current.height !== before.height ||
-        current.charger !== before.charger || current.audioInterface !== before.audioInterface ||
+        current.hub !== before.hub || current.charger !== before.charger || current.audioInterface !== before.audioInterface ||
         current.riser !== before.riser || current.hanger !== before.hanger || current.deviceOffset !== before.deviceOffset ||
         current.boomX !== before.boomX || current.boomPose !== before.boomPose || current.speakerAim !== before.speakerAim ||
         current.speakerPositions !== before.speakerPositions ||
@@ -597,7 +597,15 @@ export default function App() {
                   {Object.entries(tabletop.charger).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
                 </select>
               </label>
-              <p className="secondary">Each keyboard includes the {mouseSpec.name}. Drag the pair or charging stand to reposition it.</p>
+              <label className="monitor-field stacked-field"><span>Thunderbolt hub or dock</span>
+                <select value={active.hub?.model ?? ''} onChange={({ target }) => change({
+                  hub: target.value ? parseDevice('hub', { model: target.value, position: active.hub?.position }) : undefined
+                })}>
+                  <option value="">None</option>
+                  {Object.entries(tabletop.hub).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
+                </select>
+              </label>
+              <p className="secondary">Drag devices to move them. The keyboard and {mouseSpec.name} move together.</p>
             </div>
 
             {(panel==='accessories'||panel==='lighting'||panel==='audio') && <>
@@ -884,7 +892,8 @@ export default function App() {
             <summary>Monitor cable routing and sources</summary>
             <p className="secondary">The preview traces one {monitorCableSpec.diameter} mm power cable per monitor through its arm guides to an AC socket on the strip. With a PC mounted, separate display leads run through both arm guides to the graphics card. Secretlab recommends at least 1.8 m for a mounted PC, 2 m with a riser and 2.3 m for upper-row displays. Connector positions, the drop over the rear tray lip, bends and slack are estimated. <a href={monitorCableSpec.armGuide} target="_blank" rel="noreferrer">Arm routing guide</a> · <a href={monitorCableSpec.verticalGuide} target="_blank" rel="noreferrer">Vertical Stand guide</a> · <a href={monitorCableSpec.deskGuide} target="_blank" rel="noreferrer">Desk routing guide</a></p>
           </details>}
-          {[active.charger && tabletop.charger[active.charger.model],
+          {[active.hub && tabletop.hub[active.hub.model],
+            active.charger && tabletop.charger[active.charger.model],
             active.audioInterface && tabletop.audioInterface[active.audioInterface.model]].map(item => item &&
             <details key={item.name}>
               <summary>{item.name}</summary>
