@@ -7,6 +7,9 @@ import type { Setup } from './setup';
 // W × D × H in mm. Published sizes are kept separate from estimated
 // working clearance for extended parts and controls.
 export const dialProjection = 13.56;
+export const scarlettRearRim = 2.6;
+export const hubPowerX = { element: 36, owc: -39, ts4: 9 } as const;
+export const interfaceUsbX = { scarlett: [-65, -50], m2: [-17] } as const;
 export const tabletop = {
   hub: {
     element: {
@@ -115,11 +118,14 @@ function area(s: Surface, kind: DeviceKind, [x, z]: DeviceOffset): Rect {
 }
 
 const kinds = ['audioInterface', 'hub'] as const;
-type Placement = { position: DeviceOffset; surface: DeviceSurface; y: number };
+export type Placement = { position: DeviceOffset; surface: DeviceSurface; y: number };
 
 function defaultPosition(s: Surface, kind: DeviceKind): DeviceOffset {
-  const { front } = deskGeometry(s.deskId, 0);
-  return [-getDesk(s.deskId).width / 2 + 165, front - (kind === 'hub' ? 310 : 135)];
+  const { split } = deskGeometry(s.deskId, 0);
+  const half = getDesk(s.deskId).width / 2;
+  const f = footprint(s, kind)!;
+  // Reserve space behind the ports for the plugs and keep the typing area open.
+  return [kind === 'hub' ? -half + f.left + 32 : half - f.right - 32, split + f.back + 34];
 }
 
 function occupiedArea(s: Surface, kind: DeviceKind, other: DeviceKind, placement: Placement, surface: DeviceSurface) {

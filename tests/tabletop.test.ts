@@ -38,7 +38,8 @@ it('keeps the other device still when dragging and blocks keyboard overlap', () 
   const next = moveTableDevice(pair, 'hub', audioInterface!.position);
   expect(next?.position).not.toEqual(audioInterface!.position);
   expect(devicePositions({ ...pair, hub: { model: 'owc', ...next } }).audioInterface).toEqual(audioInterface);
-  expect(keyboardFits(pair, [hub!.position[0], -180])).toBe(false);
+  const { z } = desktopDevicePlacement(pair.deskId, 'q6');
+  expect(keyboardFits(pair, [hub!.position[0], hub!.position[1] - z])).toBe(false);
 });
 
 it('uses the opening between the supports and accounts for the device height', () => {

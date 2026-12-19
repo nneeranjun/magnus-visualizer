@@ -11,6 +11,7 @@ import { finishes, getDesk } from './catalog';
 import { coverGeometry, coverRotation, deskGeometry, integratedOutletFace, legGeometry, mm, preview, sideFrameGeometry, trayGeometry } from './geometry';
 import { type CameraPose, type Point, type Setup, type View } from './setup';
 import TabletopScene from './TabletopScene';
+import TabletopCables from './TabletopCables';
 import MonitorScene from './MonitorScene';
 import MonitorCableScene from './MonitorCableScene';
 import PowerStripScene from './PowerStripScene';
@@ -294,6 +295,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
           {!isolate && setup.boomArm && <BoomArmScene setup={setup} />}
+          {(setup.hub || setup.audioInterface) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
           {setup.speakerStands && <SpeakerCableScene setup={setup} trayOnly={isolate} />}
           {!isolate && setup.speakerStands && <SpeakerMountScene setup={setup} />}
           {setup.magrgb && <MagrgbScene lid={renderedLidAngle} deskId={setup.deskId} mode={setup.magrgb} outlet={rgbOutlet(setup)} />}

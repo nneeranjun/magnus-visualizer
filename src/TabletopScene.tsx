@@ -1,6 +1,6 @@
 import { Shell, Disc, Ring, Mark, black, silver, pale, graphite } from './DeviceParts';
 import ThunderboltHub from './ThunderboltHub';
-import { devicePositions, tabletop, dialProjection } from './tabletop';
+import { devicePositions, tabletop, dialProjection, interfaceUsbX, scarlettRearRim } from './tabletop';
 import type { Setup } from './setup';
 
 function Jack({ x, y, xlr = false }: { x: number; y: number; xlr?: boolean }) {
@@ -126,7 +126,7 @@ function ScarlettFront() {
 function RearPorts({ motu }: { motu: boolean }) {
   return (
     <>
-      {(motu ? [-17] : [-65, -50]).map((x, i) => (
+      {interfaceUsbX[motu ? 'm2' : 'scarlett'].map((x, i) => (
         <group key={x} position={[x, -11, 0]}>
           <Shell at={[0, 0, 0.7]} size={[10, 4, 1]} color={silver} />
           <Shell at={[0, 0, 1.3]} size={[8.7, 2.7, 0.6]} />
@@ -182,9 +182,8 @@ function Interface({ model }: { model: keyof typeof tabletop.audioInterface }) {
   const motu = model === 'm2';
   const { width: w, height: h, depth } = tabletop.audioInterface[model];
   // Focusrite specifies overall depth. The M2 dimensions from the retailer are for the enclosure.
-  const rearRim = 2.6;
-  const d = motu ? depth : depth - dialProjection - rearRim;
-  const z = motu ? 0 : (rearRim - dialProjection) / 2;
+  const d = motu ? depth : depth - dialProjection - scarlettRearRim;
+  const z = motu ? 0 : (scarlettRearRim - dialProjection) / 2;
   const color = motu ? '#24262b' : '#c32734';
   return (
     <group position={[0, h / 2 + (motu ? 2 : 1), z]}>

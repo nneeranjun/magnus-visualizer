@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { Shape } from 'three';
 import { Disc, Mark, Ring, Shell, black, graphite, silver } from './DeviceParts';
-import { tabletop } from './tabletop';
+import { hubPowerX, tabletop } from './tabletop';
 
 type Model = keyof typeof tabletop.hub;
 const voidColor = '#08090c';
@@ -158,7 +158,7 @@ function LowHub({ model }: { model: 'element' | 'owc' }) {
               {owc && <Disc r={0.75} h={0.14} axis="z" at={[x, 5, 0.1]} />}
             </group>
           ))}
-          <Socket power x={owc ? -39 : 36} y={-1} />
+          <Socket power x={hubPowerX[model]} y={-1} />
           <Mark at={[owc ? -39 : 48, owc ? 6 : 0, 0.1]} text="DC IN" w={8} h={2.6} />
           {owc && <Shell at={[-62, 0, 0.14]} size={[3.4, 8, 0.2]} r={0.09} />}
         </group>
@@ -225,7 +225,7 @@ function TS4() {
         ))}
         {[-10, -2].flatMap((x) => [4, -18].map((y) => <Port key={x + ':' + y} x={x} y={y} type="a" vertical />))}
         <Port x={-8} y={-44} type="lan" />
-        <Socket x={9} y={-44} power />
+        <Socket x={hubPowerX.ts4} y={-44} power />
         <Shell at={[8, -61, 0.1]} size={[9, 3, 0.16]} r={0.07} />
       </group>
     </group>

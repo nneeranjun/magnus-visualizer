@@ -893,7 +893,7 @@ export default function App() {
             active.audioInterface && tabletop.audioInterface[active.audioInterface.model]].map(item => item &&
             <details key={item.name}>
               <summary>{item.name}</summary>
-              <p className="secondary">{item.width} × {item.depth} × {item.height} mm (W × D × H). {item.note} <a href={item.source} target="_blank" rel="noreferrer">Specifications</a></p>
+              <p className="secondary">{item.width} × {item.depth} × {item.height} mm (W × D × H). {item.note} Cable routing into the tray is simulated. <a href={item.source} target="_blank" rel="noreferrer">Specifications</a></p>
             </details>)}
           {active.keyboard && <details>
             <summary>Keyboard and mouse dimensions</summary>
