@@ -75,7 +75,7 @@ export function closestPosition(min: number, max: number, initial: number, targe
 }
 
 export function useSceneDrag(
-  { monitors: layout, deskId, height, cover, riser, ethernet, pcMount, hanger, casters, keyboard, charger, audioInterface, deviceOffset,
+  { monitors: layout, deskId, height, cover, riser, ethernet, pcMount, hanger, casters, magpad, keyboard, charger, audioInterface, deviceOffset,
     boomArm, micModel, speakerModel, boomX, boomPose, speakerStands, speakerAim, speakerPositions, ergoArchHeight }: Setup,
   renderedLidAngle: RefObject<number | null>,
   onCommit: (before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide) => void,
@@ -310,9 +310,9 @@ export function useSceneDrag(
           };
         }
         if (section === 'desktop-devices' || section === 'charger' || section === 'audioInterface') {
-          const surface = { deskId, keyboard, charger, audioInterface, deviceOffset, riser };
+          const surface = { deskId, monitors: layout, magpad, keyboard, charger, audioInterface, deviceOffset, riser };
           const origin = section === 'desktop-devices'
-            ? keyboard && clampDeviceOffset(deskId, keyboard, deviceOffset, riser)
+            ? keyboard && clampDeviceOffset(deskId, keyboard, deviceOffset, surface)
             : devicePositions(surface)[section];
           if (!origin) return current => ({ update: current });
           const plane = new Plane(new Vector3(0, 1, 0), -hit.y);
@@ -329,7 +329,7 @@ export function useSceneDrag(
               return { update: position ? { ...current, [section]: { ...surface[section], position } } : current };
             }
             if (!keyboard) return { update: current };
-            const offset = clampDeviceOffset(deskId, keyboard, target, riser);
+            const offset = clampDeviceOffset(deskId, keyboard, target, surface);
             return { update: keyboardFits(surface, offset) ? { ...current, deviceOffset: offset } : current };
           };
         }
@@ -624,7 +624,7 @@ export function useSceneDrag(
       canvas.style.cursor = initialCursor;
       setHover(null);
     };
-  }, [readOnly, boomArm, micModel, speakerModel, boomPose, boomX, speakerAim, speakerPositions, speakerStands, ergoArchHeight, camera, cameraReset, casters, cover, deskId, charger, audioInterface, deviceOffset, ethernet, gl, hanger, height, keyboard, layout, monitorDragMode,
+  }, [readOnly, boomArm, micModel, speakerModel, boomPose, boomX, speakerAim, speakerPositions, speakerStands, ergoArchHeight, camera, cameraReset, casters, cover, deskId, charger, audioInterface, deviceOffset, ethernet, gl, hanger, height, keyboard, magpad, layout, monitorDragMode,
     pcMount, onCommit, onContact, onLidMoving, renderedLidAngle, riser, scene]);
 
   return { hover, preview, guide };

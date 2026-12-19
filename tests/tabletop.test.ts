@@ -1,3 +1,5 @@
+import { makeLayout, screenRig, screenSize, headOffset } from '../src/monitors';
+import { clampDeviceOffset, desktopDevicePlacement } from '../src/desktopDevices';
 import { expect, it } from 'vitest';
 import { deskIds, getDesk } from '../src/catalog';
 import { deskGeometry } from '../src/geometry';
@@ -68,4 +70,43 @@ it('round-trips both devices without altering older shared links', () => {
   for (const invalid of [{ model: 'm2' }, { model: '__proto__' }, { model: 'anker', position: [NaN, 0] }, null]) {
     expect(() => parseSetup({ ...setup, charger: invalid })).toThrow(/device/);
   }
+});
+
+it('uses the opening between the supports and accounts for mat thickness', () => {
+  const s: Setup = {
+    ...defaultSetup,
+    riser: { id: riserSpec.id, x: 0 },
+    charger: { model: 'anker', position: [120, -115] },
+    audioInterface: { model: 'm2', position: [-80, -115] },
+  };
+  expect(devicePositions(s)).toEqual({ charger: [120, -115], audioInterface: [-80, -115] });
+  expect(devicePositions({ ...s, magpad: { design: 'black' } }).charger).not.toEqual([120, -115]);
+  expect(moveTableDevice({ ...s, charger: { model: 'belkin' } }, 'charger', [120, -115])![1]).toBeGreaterThan(-50);
+  expect(moveTableDevice(s, 'audioInterface', [305, -155])).not.toEqual([305, -155]);
+  const dz = -130 - desktopDevicePlacement(s.deskId, 'q4').z;
+  expect(clampDeviceOffset(s.deskId, 'q4', [-60, dz], s)).toEqual([-60, dz]);
+  expect(clampDeviceOffset(s.deskId, 'q4', [200, dz], s)).not.toEqual([200, dz]);
+});
+
+it('lets devices slide under a monitor only when the lower bezel clears them', () => {
+  const monitors = makeLayout('single');
+  const s: Setup = {
+    ...defaultSetup,
+    monitors,
+    charger: { model: 'belkin' },
+    audioInterface: { model: 'scarlett' },
+  };
+  const screen = monitors.screens[0];
+  const [x, y, z] = screenRig(monitors, 0, s.deskId).vesa;
+  const target: [number, number] = [x, z + headOffset + screen.depth / 2];
+  const setBottom = (mm: number) => {
+    screen.offsetY = y - screenSize(screen).height / 2 - mm;
+  };
+  setBottom(150);
+  expect(moveTableDevice(s, 'charger', target)).toEqual(target);
+  setBottom(80);
+  expect(moveTableDevice(s, 'charger', target)).not.toEqual(target);
+  expect(moveTableDevice(s, 'audioInterface', target)).toEqual(target);
+  setBottom(40);
+  expect(moveTableDevice(s, 'audioInterface', target)).not.toEqual(target);
 });

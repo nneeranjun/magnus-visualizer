@@ -1,19 +1,12 @@
 import { getDesk } from './catalog';
-import {
-  clampDeviceOffset,
-  desktopDevicePlacement,
-  keyboards,
-  mouseSpec,
-  mouseAngle,
-  mouseZ,
-  type DeviceOffset,
-} from './desktopDevices';
+import { clampDeviceOffset, desktopDevicePlacement, keyboardFootprint, type DeviceOffset } from './desktopDevices';
 import { deskGeometry } from './geometry';
-import { riserGeometry, riserSpec } from './riser';
+import { nearestPosition, overlaps, type Rect } from './surfacePlacement';
 import type { Setup } from './setup';
 
 // W × D × H in mm. Published sizes are kept separate from estimated
 // working clearance for extended parts and controls.
+export const dialProjection = 13.56;
 export const tabletop = {
   charger: {
     belkin: {
@@ -30,8 +23,8 @@ export const tabletop = {
       width: 58.42,
       depth: 58.42,
       height: 63.25,
-      note: 'Y1811 folded. Open hinge angle and watch tray extension estimated.',
-      source: 'https://www.anker.com/uk/products/y1811',
+      note: 'Y1811 folded. Estimated open size with watch tray extended is 94 × 62 × 100 mm.',
+      source: 'https://service.anker.com/ca/article-description/Introduction-to-Anker-3-in-1-Cube-with-MagSafe',
     },
   },
   audioInterface: {
@@ -49,7 +42,7 @@ export const tabletop = {
       width: 190.5,
       depth: 108,
       height: 45,
-      note: 'Enclosure only. Knob depth and connector positions estimated.',
+      note: 'Enclosure only. Estimated total size with feet, knobs and sockets is 190.5 × 125 × 47 mm.',
       source: 'https://paudio.com/product/motu-m2-audio-interface/',
     },
   },
@@ -57,7 +50,7 @@ export const tabletop = {
 
 export type DeviceKind = keyof typeof tabletop;
 export type TableDevice<K extends DeviceKind> = { model: keyof (typeof tabletop)[K]; position?: DeviceOffset };
-type Surface = Pick<Setup, DeviceKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset'>;
+type Surface = Pick<Setup, DeviceKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset' | 'monitors' | 'magpad'>;
 
 export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): TableDevice<K> | undefined {
   if (input === undefined) return;
@@ -82,41 +75,34 @@ export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): Tabl
   throw new Error('Invalid desktop device or placement.');
 }
 
-type Rect = { left: number; right: number; back: number; front: number };
-const margin = 8;
 function keyboardArea(s: Surface): Rect | undefined {
   if (!s.keyboard) return;
-  const { width, depth } = keyboards[s.keyboard];
-  const { z, mouseX } = desktopDevicePlacement(s.deskId, s.keyboard);
-  const [x, dz] = clampDeviceOffset(s.deskId, s.keyboard, s.deviceOffset, s.riser);
-  const mx = (mouseSpec.width * Math.cos(mouseAngle) + mouseSpec.depth * Math.sin(mouseAngle)) / 2;
-  const mz = (mouseSpec.depth * Math.cos(mouseAngle) + mouseSpec.width * Math.sin(mouseAngle)) / 2;
-  return {
-    left: x - width / 2,
-    right: x + mouseX + mx,
-    back: z + dz + Math.min(-depth / 2, mouseZ - mz),
-    front: z + dz + Math.max(depth / 2, mouseZ + mz),
-  };
+  const f = keyboardFootprint(s.keyboard);
+  const { z } = desktopDevicePlacement(s.deskId, s.keyboard);
+  const [x, dz] = clampDeviceOffset(s.deskId, s.keyboard, s.deviceOffset, s);
+  return { left: x - f.left, right: x + f.right, back: z + dz - f.back, front: z + dz + f.front };
 }
 
-function footprint(s: Surface, kind: DeviceKind) {
+export function footprint(s: Surface, kind: DeviceKind) {
   if (kind === 'charger' && s.charger) {
     const spec = tabletop.charger[s.charger.model];
     const cube = s.charger.model === 'anker';
     return {
       left: spec.width / 2,
-      right: spec.width / 2 + (cube ? 39 : 0),
-      back: spec.depth / 2 + (cube ? 7 : 0),
-      front: spec.depth / 2,
+      height: cube ? 100 : spec.height,
+      right: cube ? 64.5 : spec.width / 2,
+      back: spec.depth / 2,
+      front: cube ? 33.2 : spec.depth / 2,
     };
   }
   if (kind === 'audioInterface' && s.audioInterface) {
     const spec = tabletop.audioInterface[s.audioInterface.model];
     return {
       left: spec.width / 2,
+      height: spec.height + (s.audioInterface.model === 'm2' ? 2 : 0),
       right: spec.width / 2,
-      back: spec.depth / 2,
-      front: spec.depth / 2 + (s.audioInterface.model === 'm2' ? 14 : 0),
+      back: spec.depth / 2 + (s.audioInterface.model === 'm2' ? 3.15 : 0),
+      front: spec.depth / 2 + (s.audioInterface.model === 'm2' ? dialProjection : 0),
     };
   }
 }
@@ -125,60 +111,19 @@ function area(s: Surface, kind: DeviceKind, [x, z]: DeviceOffset): Rect {
   const f = footprint(s, kind)!;
   return { left: x - f.left, right: x + f.right, back: z - f.back, front: z + f.front };
 }
-function overlaps(a: Rect, b: Rect) {
-  return (
-    a.left < b.right + margin - 1e-6 &&
-    a.right > b.left - margin + 1e-6 &&
-    a.back < b.front + margin - 1e-6 &&
-    a.front > b.back - margin + 1e-6
-  );
-}
-
-// The nearest legal position lies on an obstacle boundary or desk edge.
 // Resolve again after desk, riser, keyboard or model changes without rewriting saved positions.
 function place(s: Surface, kind: DeviceKind, requested: DeviceOffset | undefined, obstacles: Rect[]) {
   const f = footprint(s, kind)!;
-  const { split, front } = deskGeometry(s.deskId, 0);
+  const { front } = deskGeometry(s.deskId, 0);
   const half = getDesk(s.deskId).width / 2;
-  const [x, z] = requested ?? (kind === 'charger' ? [half - 125, front - 210] : [-half + 165, front - 135]);
-  const minX = -half + margin + f.left,
-    maxX = half - margin - f.right;
-  const minZ = split + margin + f.back,
-    maxZ = front - margin - f.front;
-  const xs = [Math.min(maxX, Math.max(minX, x)), minX, maxX];
-  const zs = [Math.min(maxZ, Math.max(minZ, z)), minZ, maxZ];
-  for (const o of obstacles) {
-    xs.push(o.left - margin - f.right, o.right + margin + f.left);
-    zs.push(o.back - margin - f.front, o.front + margin + f.back);
-  }
-  let best: DeviceOffset | undefined;
-  let distance = Infinity;
-  for (const a of xs)
-    for (const b of zs) {
-      if (a < minX || a > maxX || b < minZ || b > maxZ) continue;
-      const d = Math.hypot(a - x, b - z);
-      if (best && d >= distance) continue;
-      const rect = area(s, kind, [a, b]);
-      if (obstacles.some((o) => overlaps(o, rect))) continue;
-      best = [a, b];
-      distance = d;
-    }
-  return best;
+  const target: DeviceOffset =
+    requested ?? (kind === 'charger' ? [half - 125, front - 210] : [-half + 165, front - 135]);
+  return nearestPosition(s, f, target, obstacles);
 }
 
 function obstacles(s: Surface) {
   const keys = keyboardArea(s);
-  const result = keys ? [keys] : [];
-  if (s.riser) {
-    const shelf = riserGeometry(s.deskId, s.riser.x);
-    result.push({
-      left: shelf.x - riserSpec.width / 2,
-      right: shelf.x + riserSpec.width / 2,
-      back: shelf.platform[3][0],
-      front: shelf.platform[2][0],
-    });
-  }
-  return result;
+  return keys ? [keys] : [];
 }
 export function devicePositions(s: Surface) {
   const occupied = obstacles(s);

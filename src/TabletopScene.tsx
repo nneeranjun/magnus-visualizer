@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { magpadPreview } from './magpad';
-import { devicePositions, tabletop } from './tabletop';
+import { devicePositions, tabletop, dialProjection } from './tabletop';
 import type { Point, Setup } from './setup';
 
 // All components in this group use mm. Local +z faces the seated user.
@@ -122,7 +122,7 @@ function Belkin({ white }: { white: boolean }) {
   const finish = white ? pale : '#303136',
     rubber = white ? '#d6d5d3' : black;
   const tilt = -Math.PI / 7;
-  const center = height - 29 * Math.cos(tilt) - 5 * Math.abs(Math.sin(tilt));
+  const center = height - 29 * Math.cos(tilt) - 4.5 * Math.abs(Math.sin(tilt));
   return (
     <>
       <Disc at={[0, 1, 0]} r={width / 2 - 3} h={2} />
@@ -144,15 +144,16 @@ function Belkin({ white }: { white: boolean }) {
           </group>
         </group>
       ))}
-      <Disc at={[0, 6, -66]} r={3} h={2} axis="z" color={black} />
+      <Disc at={[0, 6, 1 - width / 2]} r={3} h={2} axis="z" color={black} />
     </>
   );
 }
 
 // Y1811 open at 60 degrees, with its side watch tray deployed.
-function Cube() {
+export function Cube({ folded = false }: { folded?: boolean }) {
   const { width: w, height: h } = tabletop.charger.anker;
-  const y = h - 11;
+  // The raised charging ring is the highest point when the lid is shut.
+  const y = h - 10.7;
   return (
     <>
       <Shell at={[0, 1, 0]} size={[w - 4, 2, w - 4]} />
@@ -160,13 +161,15 @@ function Cube() {
       <Shell at={[0, y - 1, 0]} size={[w - 2, 2, w - 2]} r={1} color={graphite} />
       <Disc at={[0, y, -3]} r={21} h={1} color="#29292e" />
       <Ring at={[0, y + 0.6, -3]} r={15} t={0.45} color="#686971" flat />
-      <Mark at={[0, 26, w / 2 + 0.1]} w={30} h={6} text="ANKER" color="#999ba2" />
-      <Shell at={[0, 12, -w / 2]} size={[10, 4, 1]} r={0.5} />
-      <Shell at={[45, 37, 0]} size={[39, 8, 39]} r={4} color={graphite} />
-      <Disc at={[46, 41, 0]} r={14.5} h={2.5} color={pale} />
-      <Disc at={[46, 42.3, 0]} r={12} h={0.3} color="#fafafa" />
+      <Mark at={[0, 26, w / 2 + 0.01]} w={30} h={6} text="ANKER" color="#999ba2" />
+      <Shell at={[0, 12, 0.5 - w / 2]} size={[10, 4, 1]} r={0.5} />
+      <group position-x={folded ? -45 : 0}>
+        <Shell at={[45, 37, 0]} size={[39, 8, 39]} r={4} color={graphite} />
+        <Disc at={[46, 41, 0]} r={14.5} h={2.5} color={pale} />
+        <Disc at={[46, 42.3, 0]} r={12} h={0.3} color="#fafafa" />
+      </group>
       <Disc at={[0, y, 22]} axis="x" r={4.5} h={46} />
-      <group position={[0, y, 22]} rotation-x={Math.PI / 3}>
+      <group position={[0, y, 22]} rotation-x={folded ? 0 : Math.PI / 3}>
         <Shell at={[0, 4, -22]} size={[w, 9, w]} r={4} color={graphite} />
         <Disc at={[0, 9, -22]} r={27} h={2} color={black} />
         <Ring at={[0, 10, -22]} r={23} t={0.7} color="#818288" flat />
@@ -200,7 +203,7 @@ function Jack({ x, y, xlr = false }: { x: number; y: number; xlr?: boolean }) {
   );
 }
 function Dial({ x, y, r, halo = false }: { x: number; y: number; r: number; halo?: boolean }) {
-  const h = r > 11 ? 13 : 10;
+  const h = r > 11 ? dialProjection - 0.56 : 10;
   return (
     <group position={[x, y, 0]}>
       <Ring at={[0, 0, 0.8]} r={r + 1.2} t={0.95} color={halo ? '#4bbd8f' : '#808188'} />
@@ -354,8 +357,10 @@ function RearPorts({ motu }: { motu: boolean }) {
 function Interface({ model }: { model: keyof typeof tabletop.audioInterface }) {
   const motu = model === 'm2';
   const { width: w, height: h, depth } = tabletop.audioInterface[model];
-  const d = motu ? depth : depth - 14;
-  const z = (d - depth) / 2;
+  // Focusrite specifies overall depth. MOTU specifies only the enclosure.
+  const rearRim = 2.6;
+  const d = motu ? depth : depth - dialProjection - rearRim;
+  const z = motu ? 0 : (rearRim - dialProjection) / 2;
   const color = motu ? '#24262b' : '#c32734';
   return (
     <group position={[0, h / 2 + (motu ? 2 : 1), z]}>
@@ -366,7 +371,7 @@ function Interface({ model }: { model: keyof typeof tabletop.audioInterface }) {
       )}
       <Shell at={[0, 0, 0]} size={[w, motu ? h : h - 2, d]} r={4} color={color} metal={0.45} />
       <Mark
-        at={[0, h / 2 + (motu ? 0.1 : -0.9), 0]}
+        at={[0, h / 2 + (motu ? 0.01 : -0.99), 0]}
         flat
         text={motu ? 'MOTU' : 'Focusrite'}
         color={motu ? '#89898e' : '#f2ced0'}
