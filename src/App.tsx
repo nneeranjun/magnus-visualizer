@@ -19,9 +19,9 @@ import { defaultSetup, type CameraPose, type Setup, type View } from './setup';
 import SetupLibrary from './sharing/SetupLibrary';
 import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
-import { changeDualMount, changeMountSurface, makeLaptopLayout, makeLayout, offersDualMount, screenRig, supportsRiserMount,
+import { changeMountSurface, makeLaptopLayout, makeLayout, screenRig, supportsRiserMount,
   type MonitorLayout } from './monitors';
-import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, type Contact } from './contact';
+import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
 import type { Adjustment, MonitorDragMode } from './useSceneDrag';
 import { coverRotation, mm } from './geometry';
 import { monitorCableSpec } from './monitorCables';
@@ -265,6 +265,17 @@ export default function App() {
       }
     }
     const result = guardMonitors(current, requested);
+    const collision = result.hit && [result.hit.first, result.hit.second];
+    if (collision?.includes('monitor 1') && collision.includes('monitor 2')) {
+      const spaced = requested.dualMount === 'separate'
+        ? spaceSeparateArms(current, requested) : spaceSharedArm(current, requested);
+      if (spaced) {
+        change({ monitors: spaced });
+        setMovementStatus(spaced.dualMount === 'separate'
+          ? 'Moved the two clamps apart to fit both screens.' : 'Adjusted the dual arm to fit both screens.');
+        return true;
+      }
+    }
     if (result.monitors !== current.monitors) change({ monitors: result.monitors });
     reportContact(result.hit);
     return result.monitors === requested;
@@ -567,13 +578,6 @@ export default function App() {
           <MonitorEditor key={monitors.preset + selectedScreen} layout={monitors} deskId={deskId} riser={riser}
             selected={selectedScreen} onSelect={index => { setSelectedScreen(index); setPicked('monitors'); }} changeLayout={changeMonitors}
             mountOptions={<>
-          {offersDualMount(monitors.preset) && <label className="monitor-field"><span>Monitor arms</span>
-            <select value={monitors.dualMount ?? 'shared'} onChange={(event) =>
-              changeMonitors(changeDualMount(monitors, event.target.value === 'separate' ? 'separate' : undefined))}>
-              <option value="shared">Dual arm · shared clamp</option>
-              <option value="separate">Two Single arms · separate clamps</option>
-            </select>
-          </label>}
           {monitors.screens.some((_, index) => {
             const { mount } = screenRig(monitors, index, deskId, riser);
             return mount === 'single' || mount === 'dual';

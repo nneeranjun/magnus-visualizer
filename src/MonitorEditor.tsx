@@ -2,7 +2,7 @@ import { useNotice } from './useNotice';
 import { type ReactNode } from 'react';
 import type { DeskId } from './catalog';
 import { acceptsLaptop } from './laptop';
-import { changeMountedDevice, changeMountSurface, changeSingleMount, fitWarnings, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
+import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, fitWarnings, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
   sizeRatios, type MonitorLayout, type ScreenSize } from './monitors';
 import type { Riser } from './riser';
 
@@ -50,6 +50,22 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
   }
 
   return <div className="monitor-editor">
+    {offersDualMount(layout.preset) && <div role="group" aria-label="Monitor arms">
+      <div className="section-line"><strong>Monitor arms</strong></div>
+      <div className="monitor-tabs arm-options">
+        {([undefined, 'separate'] as const).map(mode =>
+          <button key={mode ?? 'shared'} type="button" className="button" aria-pressed={layout.dualMount === mode}
+            onClick={() => { if (layout.dualMount !== mode) changeLayout(changeDualMount(layout, mode)); }}>
+            <svg width="56" height="24" viewBox="0 0 56 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
+              <rect x="3" y="2" width="23" height="13" rx="2" />
+              <rect x="30" y="2" width="23" height="13" rx="2" />
+              <path d={mode ? 'M14 15v7m-5 0h10M42 15v7m-5 0h10' : 'M14 15v3h28v-3M28 18v4m-5 0h10'} />
+            </svg>
+            <strong>{mode ? 'Two single arms' : 'Dual arm'}</strong>
+            <span>{mode ? 'Separate clamps' : 'Shared clamp'}</span>
+          </button>)}
+      </div>
+    </div>}
     {layout.screens.length > 1 && <div className="monitor-tabs" role="group" aria-label="Screen to edit">
       {layout.screens.map((item, i) =>
         <button key={i} type="button" className="button" aria-pressed={i === index}
