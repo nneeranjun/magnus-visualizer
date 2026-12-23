@@ -1,84 +1,128 @@
 import { keyboardIds, keyboards, mouseSpec } from '../desktopDevices';
+import { deviceMap, menuKinds, parseDevice, registry, supportsRiser } from '../devices';
+import { verticalStand } from '../devices/laptops';
 import type { Setup } from '../setup';
-import { parseDevice, tabletop } from '../tabletop';
-import { verticalStand } from '../tabletopLaptop';
+import { canInstallDevice, devicePositions } from '../tabletop';
+import { AccessoryFinish } from './AccessoryFinish';
 
 export const peripheralLabels = {
   keyboardMouse: 'Keyboard & mouse',
-  laptop: 'Laptop stand',
-  hub: 'Thunderbolt hub or dock',
-  audioInterface: 'Audio interface',
-} as const;
+  ...deviceMap((kind) => registry[kind].label),
+};
 
 export type Peripheral = keyof typeof peripheralLabels;
 
-type Options = Record<string, { name: string }>;
-type Detail = {
-  model: string | undefined;
-  options: Options;
-  choose: (id: string) => void;
-  hint?: string;
-};
-
 export function peripheralPatch(id: Peripheral, enabled: boolean): Partial<Setup> {
   if (id === 'keyboardMouse') return { keyboard: enabled ? 'q1' : undefined, mouse: enabled ? true : undefined };
-  if (id === 'laptop') return { laptop: enabled ? { model: 'macbook14' } : undefined };
-  if (id === 'hub') return { hub: enabled ? { model: 'element' } : undefined };
-  return { audioInterface: enabled ? { model: 'scarlett' } : undefined };
+  return { [id]: enabled ? { model: registry[id].defaultModel } : undefined };
 }
 
-export function PeripheralDetails({ id, setup, change }: {
+export function PeripheralDetails({
+  id,
+  setup,
+  change,
+}: {
   id: Peripheral;
   setup: Setup;
   change: (patch: Partial<Setup>) => void;
 }) {
   const label = peripheralLabels[id];
-  const dragHint = setup.riser ? 'Drag it onto the riser to place it there.' : undefined;
-  const details: Record<Peripheral, Detail> = {
-    keyboardMouse: {
-      model: setup.keyboard, options: keyboards,
-      choose: id => {
-        const keyboard = keyboardIds.find(model => model === id);
-        if (keyboard) change({ keyboard, mouse: true });
-      },
-      hint: 'The keyboard and ' + mouseSpec.name + ' move together.',
-    },
-    laptop: {
-      model: setup.laptop?.model, options: tabletop.laptop,
-      choose: model => change({ laptop: parseDevice('laptop', { ...setup.laptop, model }) }),
-      hint: dragHint,
-    },
-    hub: {
-      model: setup.hub?.model, options: tabletop.hub,
-      choose: model => change({ hub: parseDevice('hub', { ...setup.hub, model }) }),
-      hint: dragHint,
-    },
-    audioInterface: {
-      model: setup.audioInterface?.model, options: tabletop.audioInterface,
-      choose: model => change({ audioInterface: parseDevice('audioInterface', { ...setup.audioInterface, model }) }),
-      hint: dragHint,
-    },
-  };
-  const { model, options, choose, hint } = details[id];
-  const modelLabel = id === 'keyboardMouse' ? 'Keyboard model' : id === 'laptop' ? 'Laptop model' : label + ' model';
-  return <div className="accessory-detail">
-    {model && <div className="accessory-detail-options">
-      <label className="monitor-field stacked-field">
-        <span>{modelLabel}</span>
-        <select value={model} onChange={event => choose(event.target.value)}>
-          {Object.entries(options).map(([key, item]) => <option key={key} value={key}>{item.name}</option>)}
-        </select>
-      </label>
-      {id === 'laptop' && setup.laptop && <LaptopStandSpecs laptop={setup.laptop} />}
-      {hint && <p className="secondary">{hint}</p>}
-    </div>}
-  </div>;
+  const family = id === 'keyboardMouse' ? undefined : registry[id];
+  const device = id === 'keyboardMouse' ? undefined : setup[id];
+  const model = id === 'keyboardMouse' ? setup.keyboard : device?.model;
+  const options = family?.models ?? keyboards;
+  const available = id === 'keyboardMouse' || !!model || canInstallDevice(setup, id);
+  const blocked = id !== 'keyboardMouse' && !!device && !devicePositions(setup)[id];
+  const modelLabel = family ? (family.modelLabel ?? label + ' model') : 'Keyboard model';
+
+  function choose(value: string) {
+    if (id === 'keyboardMouse') {
+      const keyboard = keyboardIds.find((model) => model === value);
+      if (keyboard) change({ keyboard, mouse: true });
+    } else if (canInstallDevice(setup, id, value)) {
+      change({ [id]: parseDevice(id, { ...device, model: value }) });
+    }
+  }
+
+  function hint() {
+    if (id === 'keyboardMouse') return 'The keyboard and ' + mouseSpec.name + ' move together.';
+    if (registry[id].mount.type === 'front-magnet') return 'Drag it along the front edge of the desk.';
+    if (setup.riser && supportsRiser(id)) return 'Drag it onto the riser to place it there.';
+  }
+  const dragHint = hint();
+  return (
+    <div className="accessory-detail">
+      {(!available || blocked) && <p className="secondary">There isn’t enough clear space for this device.</p>}
+      {model && (
+        <div className="accessory-detail-options">
+          <label className="monitor-field stacked-field">
+            <span>{modelLabel}</span>
+            <select value={model} onChange={(event) => choose(event.target.value)}>
+              {Object.entries(options).map(([key, item]) => (
+                <option
+                  key={key}
+                  value={key}
+                  disabled={id !== 'keyboardMouse' && key !== model && !canInstallDevice(setup, id, key)}
+                >
+                  {item.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          {device && family?.finishes && family.finishes.length > 1 && (
+            <label className="monitor-field">
+              <span>Finish</span>
+              <AccessoryFinish
+                value={device.finish}
+                onChange={(finish) => change({ [id]: { ...device, finish } })}
+              />
+            </label>
+          )}
+          {id === 'laptop' && setup.laptop && <LaptopStandSpecs laptop={setup.laptop} />}
+          {dragHint && <p className="secondary">{dragHint}</p>}
+        </div>
+      )}
+    </div>
+  );
 }
 
 function LaptopStandSpecs({ laptop }: { laptop: NonNullable<Setup['laptop']> }) {
-  const spec = tabletop.laptop[laptop.model];
-  return <>
-    <p className="secondary">Closed laptop {spec.width} × {spec.depth} × {spec.height} mm. <a href={spec.source} target="_blank" rel="noreferrer">Apple specifications</a></p>
-    <p className="secondary">{verticalStand.name} · {verticalStand.width} × {verticalStand.depth} × {verticalStand.height} mm. <a href={verticalStand.source} target="_blank" rel="noreferrer">Stand specifications</a></p>
-  </>;
+  const spec = registry.laptop.models[laptop.model];
+  return (
+    <>
+      <p className="secondary">
+        Closed laptop {spec.width} × {spec.depth} × {spec.height} mm.{' '}
+        <a href={spec.source} target="_blank" rel="noreferrer">
+          Apple specifications
+        </a>
+      </p>
+      <p className="secondary">
+        {verticalStand.name} · {verticalStand.width} × {verticalStand.depth} × {verticalStand.height} mm.{' '}
+        <a href={verticalStand.source} target="_blank" rel="noreferrer">
+          Stand specifications
+        </a>
+      </p>
+    </>
+  );
+}
+
+export function DeviceSources({ setup }: { setup: Setup }) {
+  return menuKinds.map((kind) => {
+    const device = setup[kind];
+    // The stand panel already lists the two separate specifications for this assembly.
+    if (!device || kind === 'laptop') return null;
+    const { spec, lead } = registry[kind].resolve(device.model);
+    return (
+      <details key={kind}>
+        <summary>{spec.name}</summary>
+        <p className="secondary">
+          {spec.width} × {spec.depth} × {spec.height} mm (W × D × H). {spec.note}{' '}
+          {lead && 'Cable routing into the tray is simulated. '}
+          <a href={spec.source} target="_blank" rel="noreferrer">
+            Specifications
+          </a>
+        </p>
+      </details>
+    );
+  });
 }

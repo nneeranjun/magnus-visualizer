@@ -13,6 +13,14 @@ This standalone app uses React, TypeScript, Zustand, React Three Fiber and Three
 
 ## Modeling and interaction
 
+For a new device, a geometry change or a fit review, use the repository's [model-device skill](.agents/skills/model-device/SKILL.md). It links to the closest existing examples, attachment rules and verification steps.
+
+Only add models within existing product categories. Identify the exact product picker or family before modeling. A section such as Peripherals is too broad. A different Thunderbolt hub fits the hub family. A desk timer would require a new family and is out of scope. If no family fits, explain why and stop. Do not expand the registry, add a new tile, change the category checks or disguise an unrelated product as a variant.
+
+Products must sit on the desk or riser or attach to the desk or its installed hardware. See the [model integration guide](.agents/skills/model-device/references/tabletop.md#integration).
+
+Keep tabletop specifications and installed dimensions in `src/devices/`, reusable geometry in `src/devices/parts/` and product renderers in `src/devices/models/`. Use `src/tabletop.ts` for placement and `src/tabletopCableRoutes.ts` for cable paths. Run `npm run test:models` for focused feedback before the full checks.
+
 Record dimensions in millimetres and convert to scene metres with `mm()`. Positive Y points up and positive Z faces the user. Cite manufacturer measurements near the data and label inferred geometry as estimated. Check asset provenance and redistribution rights before adding artwork.
 
 Preserve the camera when changing tabs or desk sizes. Prefer direct dragging and visible snap feedback. Check minimum and maximum positions, both finishes, and interaction with the tray and riser.

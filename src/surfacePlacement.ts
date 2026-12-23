@@ -1,7 +1,10 @@
-import { getDesk } from './catalog';
+import type { Footprint } from './devices/spec';
+import { DESK_HEIGHT, getDesk } from './catalog';
 import { tabletopDisplayBounds } from './contact';
 import type { DeviceOffset } from './desktopDevices';
-import { deskGeometry } from './geometry';
+import { deskGeometry, preview } from './geometry';
+import { hangerBodies, hangerHeadsetBodies } from './hanger';
+import { pcMountGeometry } from './pcMount';
 import { magpadPreview } from './magpad';
 import { riserGeometry, riserSpec } from './riser';
 import type { Setup } from './setup';
@@ -30,7 +33,12 @@ export function surfaceBounds(s: Surface, surface: DeviceSurface): Rect | undefi
     if (!s.riser) return;
     const shape = riserGeometry(s.deskId, s.riser.x);
     const half = riserSpec.width / 2;
-    return { left: shape.x - half, right: shape.x + half, back: shape.platform[3][0], front: shape.platform[2][0] };
+    return {
+      left: shape.x - half,
+      right: shape.x + half,
+      back: shape.platform[3][0],
+      front: shape.platform[2][0],
+    };
   }
   const { split, front } = deskGeometry(s.deskId, 0);
   const half = getDesk(s.deskId).width / 2;
@@ -58,7 +66,7 @@ function obstructions(s: Surface, bottom: number, height: number) {
 // Search obstacle boundaries and desk edges for the closest legal center.
 export function nearestPosition(
   s: Surface,
-  f: Rect & { height: number; support?: Rect },
+  f: Footprint,
   [x, z]: DeviceOffset,
   occupied: Rect[] = [],
   surface: DeviceSurface = 'desk',
@@ -66,11 +74,59 @@ export function nearestPosition(
   const bounds = surfaceBounds(s, surface);
   if (!bounds) return;
   const obstacles = [...occupied, ...obstructions(s, surfaceHeight(s, surface), f.height)];
-  const support = surface === 'riser' ? f.support ?? f : f;
+  const support = surface === 'riser' ? (f.support ?? f) : f;
   const minX = bounds.left + margin + support.left,
     maxX = bounds.right - margin - support.right;
   const minZ = bounds.back + margin + support.back,
     maxZ = bounds.front - margin - support.front;
+  return nearestClearCenter(f, [x, z], obstacles, { left: minX, right: maxX, back: minZ, front: maxZ });
+}
+
+// Restrict magnetic accessories to the exposed strip under the front lip.
+// The origin is the bottom of the model directly below the edge, independent of the mat.
+export function frontMagnetPosition(
+  s: Pick<Setup, 'deskId' | 'hanger' | 'pcMount'>,
+  f: Footprint,
+  x: number,
+  occupied: Rect[],
+) {
+  const desk = getDesk(s.deskId);
+  const { front, split } = deskGeometry(s.deskId, 0);
+  const crossbarFront = split + preview.crossbar.offsetFromSplit + preview.crossbar.depth / 2;
+  const bottom = -desk.thickness - f.height;
+  if (front - f.back < crossbarFront + margin || bottom <= -DESK_HEIGHT.min) return;
+  const obstacles = [...occupied];
+  function block({ at: [cx, cy, cz], size: [w, h, d] }: { at: number[]; size: number[] }) {
+    if (cy + h / 2 <= bottom || cy - h / 2 >= -desk.thickness) return;
+    obstacles.push({ left: cx - w / 2, right: cx + w / 2, back: cz - d / 2, front: cz + d / 2 });
+  }
+  if (s.hanger) {
+    hangerBodies(s.deskId, s.hanger).forEach(block);
+    hangerHeadsetBodies(s.deskId, s.hanger).forEach(block);
+  }
+  if (s.pcMount) {
+    const { parts, tower } = pcMountGeometry(s.deskId, s.pcMount);
+    parts.forEach(block);
+    block(tower);
+  }
+  const half = desk.width / 2;
+  const rail = preview.sideRailInset + preview.sideRailWidth;
+  const controls = preview.controlPanel.centerInset + preview.controlPanel.width / 2;
+  return nearestClearCenter(f, [x, front], obstacles, {
+    left: -half + rail + margin + f.left,
+    right: half - Math.max(rail, controls) - margin - f.right,
+    back: front,
+    front,
+  });
+}
+
+function nearestClearCenter(
+  f: Footprint,
+  [x, z]: DeviceOffset,
+  obstacles: Rect[],
+  { left: minX, right: maxX, back: minZ, front: maxZ }: Rect,
+) {
+  if (minX > maxX || minZ > maxZ || !Number.isFinite(x) || !Number.isFinite(z)) return;
   const xs = [Math.min(maxX, Math.max(minX, x)), minX, maxX];
   const zs = [Math.min(maxZ, Math.max(minZ, z)), minZ, maxZ];
   for (const o of obstacles) {

@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { Shape, CanvasTexture, SRGBColorSpace } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import type { Point } from './setup';
+import type { Point } from '../../setup';
 
 // All components in this group use mm. Local +z faces the seated user.
 export const black = '#16171b',
@@ -111,6 +111,47 @@ export function Mark({
     <mesh position={at} rotation-x={flat ? -Math.PI / 2 : 0}>
       <planeGeometry args={[w, h]} />
       <meshBasicMaterial map={texture} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
+  );
+}
+
+// Flat-faced extrusions preserve the rounded port openings and the OWC's
+// curved vertical corners without rounding over the front of the housing.
+export function Profile({
+  w,
+  h,
+  r,
+  depth,
+  color,
+  metal = 0.2,
+}: {
+  w: number;
+  h: number;
+  r: number;
+  depth: number;
+  color: string;
+  metal?: number;
+}) {
+  const args = useMemo(() => {
+    const shape = new Shape();
+    const x = w / 2,
+      y = h / 2;
+    shape.moveTo(-x + r, -y);
+    shape.lineTo(x - r, -y);
+    shape.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
+    shape.lineTo(x, y - r);
+    shape.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
+    shape.lineTo(-x + r, y);
+    shape.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
+    shape.lineTo(-x, -y + r);
+    shape.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
+    shape.closePath();
+    return [shape, { depth, bevelEnabled: false, curveSegments: 6 }] as const;
+  }, [w, h, r, depth]);
+  return (
+    <mesh castShadow receiveShadow>
+      <extrudeGeometry args={args} />
+      <meshStandardMaterial color={color} metalness={metal} roughness={0.44} />
     </mesh>
   );
 }

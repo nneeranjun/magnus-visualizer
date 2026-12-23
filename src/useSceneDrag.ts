@@ -1,3 +1,4 @@
+import { deviceKinds, deviceSnapshot, isDeviceKind, registry, type DeviceKind } from './devices';
 import { ergoArchGeometry, ergoArchSpec } from './ergoArch';
 import { foldedMicDrag, boomLimits, boomMount, boomPoints, boomRearSlots, bound, defaultBoomPose, defaultSpeakerAim, nearestRearSlot, speakerMounts, speakerSpec, type SpeakerAim } from './audioAccessories';
 import { useThree } from '@react-three/fiber';
@@ -5,7 +6,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { productNames } from './studio';
 import { highlightAccessory } from './accessoryHover';
 import { Euler, Matrix4, Mesh, Plane, Quaternion, Raycaster, Vector2, Vector3, type Object3D } from 'three';
-import { DESK_HEIGHT } from './catalog';
+import { DESK_HEIGHT, getDesk } from './catalog';
 import { armPoints, poses, screenRig, type Pose } from './monitors';
 import { dragArmPose, dragMonitorPose, type ArmSection } from './armDragPose';
 import { coverRotation, deskGeometry, mm, preview as dimensions } from './geometry';
@@ -19,9 +20,9 @@ import { surfaceHeight } from './surfacePlacement';
 import { clampDeviceOffset } from './desktopDevices';
 import { monitorSnapDistance, monitorSnapGuide, nearestMonitorSnap, screenBounds, type MonitorSnap, type SnapGuide } from './monitorSnap';
 
-type Section = ArmSection | 'clamp' | 'screen' | 'rotation' | 'lid' | 'height' | 'riser' | 'hanger' | 'hub' | 'audioInterface' | 'laptop' | 'desktop-devices' | 'boom-clamp' | 'boom-mic' | 'speaker-aim' | 'speaker-slide' | 'light-height';
+type Section = ArmSection | 'clamp' | 'screen' | 'rotation' | 'lid' | 'height' | 'riser' | 'hanger' | DeviceKind | 'desktop-devices' | 'boom-clamp' | 'boom-mic' | 'speaker-aim' | 'speaker-slide' | 'light-height';
 type Pixel = readonly [number, number];
-export type Adjustment = Pick<Setup, 'monitors' | 'cover' | 'height' | 'riser' | 'hanger' | 'hub' | 'audioInterface' | 'laptop' | 'deviceOffset' | 'boomX' | 'boomPose' | 'speakerAim' | 'speakerPositions' | 'ergoArchHeight'>;
+export type Adjustment = Pick<Setup, 'monitors' | 'cover' | 'height' | 'riser' | 'hanger' | DeviceKind | 'deviceOffset' | 'boomX' | 'boomPose' | 'speakerAim' | 'speakerPositions' | 'ergoArchHeight'>;
 export type MonitorDragMode = 'position' | 'slide' | 'aim' | 'fine';
 
 interface Grip {
@@ -42,7 +43,7 @@ interface Drag {
   guide?: SnapGuide;
 }
 
-const sections: readonly Section[] = ['lower', 'upper', 'clamp', 'screen', 'rotation', 'lid', 'height', 'riser', 'hanger', 'hub', 'audioInterface', 'laptop', 'desktop-devices', 'boom-clamp', 'boom-mic', 'speaker-aim', 'speaker-slide', 'light-height'];
+const sections: readonly Section[] = ['lower', 'upper', 'clamp', 'screen', 'rotation', 'lid', 'height', 'riser', 'hanger', ...deviceKinds, 'desktop-devices', 'boom-clamp', 'boom-mic', 'speaker-aim', 'speaker-slide', 'light-height'];
 const bounded = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value));
 
 function sameGrip(first: Grip | null, second: Grip | null) {
@@ -76,8 +77,7 @@ export function closestPosition(min: number, max: number, initial: number, targe
 }
 
 export function useSceneDrag(
-  { monitors: layout, deskId, height, cover, riser, ethernet, pcMount, hanger, casters, magpad, keyboard, hub, audioInterface, laptop, deviceOffset,
-    boomArm, micModel, speakerModel, boomX, boomPose, speakerStands, speakerAim, speakerPositions, ergoArchHeight }: Setup,
+  setup: Setup,
   renderedLidAngle: RefObject<number | null>,
   onCommit: (before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide) => void,
   onContact: (hit?: Contact) => void,
@@ -86,6 +86,9 @@ export function useSceneDrag(
   monitorDragMode: MonitorDragMode,
   readOnly = false,
 ) {
+  const { monitors: layout, deskId, height, cover, riser, ethernet, pcMount, hanger, casters, magpad, keyboard, deviceOffset,
+    boomArm, micModel, speakerModel, boomX, boomPose, speakerStands, speakerAim, speakerPositions, ergoArchHeight } = setup;
+
   const { camera, gl, scene } = useThree();
   const [hover, setHover] = useState<Grip | null>(null);
   const [preview, setPreview] = useState<Adjustment | null>(null);
@@ -93,6 +96,9 @@ export function useSceneDrag(
 
   useLayoutEffect(() => {
     if (readOnly) return;
+    const devices = deviceSnapshot(setup);
+    const initial: Adjustment = { monitors: layout, cover, height, riser, hanger, ...devices, deviceOffset,
+      boomX, boomPose, speakerAim, speakerPositions, ergoArchHeight };
     const canvas = gl.domElement;
     const initialCursor = canvas.style.cursor;
     const raycaster = new Raycaster();
@@ -197,7 +203,6 @@ export function useSceneDrag(
         return [projected.x * bounds.width / 2, -projected.y * bounds.height / 2];
       };
       const atDeskTop = new Vector3(0, mm(height + casterRise(casters)), 0);
-      const initial = { monitors: layout, cover, height, riser, hanger, hub, audioInterface, laptop, deviceOffset, boomX, boomPose, speakerAim, speakerPositions, ergoArchHeight };
       const collisionModel = (current: Adjustment) => ({ ...current, deskId, ethernet, pcMount, casters, boomArm, micModel, speakerModel, speakerStands });
       const adjust = makeAdjustment();
       drag = { pointer: event.pointerId, start: [event.clientX, event.clientY], index, section, adjust, update: initial, moved: false };
@@ -310,15 +315,26 @@ export function useSceneDrag(
             return { update: { ...current, boomPose: best }, hit: checked.hit };
           };
         }
-        if (section === 'desktop-devices' || section === 'hub' || section === 'audioInterface' || section === 'laptop') {
-          const surface = { deskId, monitors: layout, magpad, keyboard, hub, audioInterface, laptop, deviceOffset, riser,
-            speakerStands, speakerModel, speakerAim, speakerPositions };
+        if (section === 'desktop-devices' || isDeviceKind(section)) {
+          const surface = { deskId, monitors: layout, magpad, keyboard, ...devices, deviceOffset, riser,
+            speakerStands, speakerModel, speakerAim, speakerPositions, pcMount, hanger };
           const placed = section === 'desktop-devices' ? undefined : devicePositions(surface)[section];
           const origin = section === 'desktop-devices'
             ? keyboard && clampDeviceOffset(deskId, keyboard, deviceOffset, surface)
             : placed?.position;
           if (!origin) return current => ({ update: current });
           const [startX, startZ] = origin;
+          if (isDeviceKind(section) && registry[section].mount.type === 'front-magnet') {
+            // Project onto the attachment axis even when the desktop is viewed edge-on.
+            const limit = getDesk(deskId).width / 2;
+            const project = (value: number) => pixel(hit.clone().add(new Vector3(mm(value - startX), 0, 0)));
+            const anchor = project(startX);
+            return (current, x, y) => {
+              const desired = closestPosition(-limit, limit, startX, [anchor[0] + x, anchor[1] + y], project);
+              const next = moveTableDevice(surface, section, [desired, startZ]);
+              return { update: next ? { ...current, [section]: { ...surface[section], ...next } } : current };
+            };
+          }
           const base = placed?.y ?? surfaceHeight(surface, 'desk');
           const normal = new Vector3(0, 1, 0);
           // Keep the same spot on the device under the pointer on either surface.
@@ -581,7 +597,7 @@ export function useSceneDrag(
       setPreview(null);
       setGuide(undefined);
       cursor(null);
-      if (save && complete.moved) onCommit({ monitors: layout, height, cover, riser, hanger, hub, audioInterface, laptop, deviceOffset, boomX, boomPose, speakerAim, speakerPositions, ergoArchHeight },
+      if (save && complete.moved) onCommit(initial,
         complete.update, complete.index >= 0 && complete.section !== 'speaker-aim' && complete.section !== 'speaker-slide' && complete.section !== 'light-height' ? complete.index : -1, complete.guide);
     }
 
@@ -637,8 +653,10 @@ export function useSceneDrag(
       canvas.style.cursor = initialCursor;
       setHover(null);
     };
-  }, [readOnly, boomArm, micModel, speakerModel, boomPose, boomX, speakerAim, speakerPositions, speakerStands, ergoArchHeight, camera, cameraReset, casters, cover, deskId, hub, audioInterface, laptop, deviceOffset, ethernet, gl, hanger, height, keyboard, magpad, layout, monitorDragMode,
-    pcMount, onCommit, onContact, onLidMoving, renderedLidAngle, riser, scene]);
+  // Camera-only saves must not cancel a drag. Registry membership is fixed for this build.
+  }, [readOnly, boomArm, micModel, speakerModel, boomPose, boomX, speakerAim, speakerPositions, speakerStands, ergoArchHeight,
+    camera, cameraReset, casters, cover, deskId, ...deviceKinds.map(kind => setup[kind]), deviceOffset, ethernet,
+    gl, hanger, height, keyboard, magpad, layout, monitorDragMode, pcMount, onCommit, onContact, onLidMoving, renderedLidAngle, riser, scene]);
 
   return { hover, preview, guide };
 }

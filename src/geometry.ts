@@ -26,6 +26,7 @@ export const preview = {
   columnSetback: 93,
   legHeadRearOffset: 73,
   integratedOutlet: { y: -41, faceOffset: 3 },
+  crossbar: { offsetFromSplit: 150, depth: 145 },
   controlPanel: { width: 169, centerInset: 108 },
   powerInlet: { width: 30, height: 23, y: 59 },
   trayBackInset: 10,

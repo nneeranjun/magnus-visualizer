@@ -1,10 +1,18 @@
 import { expect, test } from 'vitest';
-import { togglePanel } from '../src/studio';
+import { categories, sections, togglePanel } from '../src/studio';
 import { makeLayout } from '../src/monitors';
 import type { Point } from '../src/setup';
 import { shareHash, sharedSetup } from '../src/sharing/links';
 import { defaultSetup } from '../src/setup';
 import { travel, useHistory, useStore } from '../src/store';
+
+test('product additions stay within the existing studio sections and accessory categories', () => {
+  expect(Object.keys(sections).sort()).toEqual(['accessories', 'cables', 'desk', 'lighting', 'monitors', 'peripherals']);
+  expect(Object.keys(categories).sort()).toEqual([
+    'audioInterface', 'boom', 'casters', 'ergo', 'ethernet', 'hanger', 'hub',
+    'keyboardMouse', 'laptop', 'mat', 'pc', 'rgb', 'riser', 'speakers',
+  ]);
+});
 
 test('share fragments round trip and invalid links cannot replace the desk', () => {
   expect(sharedSetup('#setup=' + encodeURIComponent(JSON.stringify(defaultSetup)))).toEqual(defaultSetup);

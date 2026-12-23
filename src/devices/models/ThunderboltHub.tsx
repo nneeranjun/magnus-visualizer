@@ -1,106 +1,13 @@
-import { useMemo } from 'react';
-import { Shape } from 'three';
-import { Disc, Mark, Ring, Shell, black, graphite, silver } from './DeviceParts';
-import { hubPowerX, tabletop } from './tabletop';
+import { Disc, Mark, Profile, Ring, Shell, black, graphite, silver } from '../parts/Primitives';
+import { Port, Socket } from '../parts/Connectors';
+import { hubGeometry, hubs, type HubModel } from '../hubs';
 
-type Model = keyof typeof tabletop.hub;
-const voidColor = '#08090c';
 const alloy = '#84878e';
 
-// Flat-faced extrusions preserve the rounded port openings and the OWC's
-// curved vertical corners without rounding over the front of the housing.
-function Profile({
-  w,
-  h,
-  r,
-  depth,
-  color,
-  metal = 0.2,
-}: {
-  w: number;
-  h: number;
-  r: number;
-  depth: number;
-  color: string;
-  metal?: number;
-}) {
-  const args = useMemo(() => {
-    const shape = new Shape();
-    const x = w / 2,
-      y = h / 2;
-    shape.moveTo(-x + r, -y);
-    shape.lineTo(x - r, -y);
-    shape.absarc(x - r, -y + r, r, -Math.PI / 2, 0, false);
-    shape.lineTo(x, y - r);
-    shape.absarc(x - r, y - r, r, 0, Math.PI / 2, false);
-    shape.lineTo(-x + r, y);
-    shape.absarc(-x + r, y - r, r, Math.PI / 2, Math.PI, false);
-    shape.lineTo(-x, -y + r);
-    shape.absarc(-x + r, -y + r, r, Math.PI, Math.PI * 1.5, false);
-    shape.closePath();
-    return [shape, { depth, bevelEnabled: false, curveSegments: 6 }] as const;
-  }, [w, h, r, depth]);
-  return (
-    <mesh castShadow receiveShadow>
-      <extrudeGeometry args={args} />
-      <meshStandardMaterial color={color} metalness={metal} roughness={0.44} />
-    </mesh>
-  );
-}
-
-// Local +Z faces out of the panel. The rim, recess and tongue occupy 0.32 mm.
-function Port({
-  x,
-  y = 0,
-  type = 'c',
-  vertical = false,
-  blue = false,
-}: {
-  x: number;
-  y?: number;
-  type?: 'a' | 'c' | 'dp' | 'lan';
-  vertical?: boolean;
-  blue?: boolean;
-}) {
-  const [w, h, r] = { a: [14, 6.8, 0.6], c: [9.6, 4.2, 2], dp: [17, 6.5, 0.6], lan: [14, 13, 0.7] }[type];
-  return (
-    <group position={[x, y, 0]} rotation-z={vertical ? Math.PI / 2 : 0}>
-      <Profile w={w} h={h} r={r} depth={0.1} color={silver} metal={0.6} />
-      <Profile w={w - 0.7} h={h - 0.7} r={r - 0.35} depth={0.2} color={voidColor} />
-      {type === 'lan' ? (
-        <>
-          <Shell at={[0, -5, 0.26]} size={[6, 3, 0.12]} r={0.05} color={graphite} />
-          {Array.from({ length: 8 }, (_, i) => (
-            <Shell key={i} at={[i - 3.5, 4, 0.25]} size={[0.45, 2, 0.12]} r={0.04} color="#e6bd6c" />
-          ))}
-        </>
-      ) : (
-        <Shell
-          at={[0, type === 'a' ? 1 : 0, 0.26]}
-          size={[w - 3, type === 'a' ? 2.2 : 0.85, 0.12]}
-          r={0.05}
-          color={blue ? '#1374ac' : '#565961'}
-        />
-      )}
-    </group>
-  );
-}
-
-function Socket({ x, y = 0, power = false }: { x: number; y?: number; power?: boolean }) {
-  const r = power ? 4.3 : 2.7;
-  return (
-    <group position={[x, y, 0]}>
-      <Disc r={r} h={0.14} at={[0, 0, 0.08]} axis="z" color={voidColor} />
-      <Ring r={r - 0.3} t={0.16} at={[0, 0, 0.2]} color={power ? graphite : silver} />
-      {power && <Disc r={1.1} h={0.16} at={[0, 0, 0.2]} axis="z" color={silver} />}
-    </group>
-  );
-}
-
 function LowHub({ model }: { model: 'element' | 'owc' }) {
-  const { width: w, height: h, depth: d } = tabletop.hub[model];
+  const { width: w, height: h, depth: d } = hubs[model];
   const owc = model === 'owc';
-  const z = d / 2 - 0.32;
+  const { panelY, panelZ: z, power } = hubGeometry(model);
 
   return (
     <>
@@ -109,7 +16,7 @@ function LowHub({ model }: { model: 'element' | 'owc' }) {
           <Disc key={a + ':' + b} at={[a * (w / 2 - 9), 0.6, b * (d / 2 - 8)]} r={5.8} h={1.2} />
         )),
       )}
-      <group position-y={(h + 1) / 2}>
+      <group position-y={panelY}>
         {owc ? (
           <group rotation-x={-Math.PI / 2} position={[-0.08, -(h - 1) / 2, 0]}>
             <Profile w={w - 0.16} h={d - 0.64} depth={h - 1} r={8} color={alloy} metal={0.54} />
@@ -158,8 +65,8 @@ function LowHub({ model }: { model: 'element' | 'owc' }) {
               {owc && <Disc r={0.75} h={0.14} axis="z" at={[x, 5, 0.1]} />}
             </group>
           ))}
-          <Socket power x={hubPowerX[model]} y={-1} />
-          <Mark at={[owc ? -39 : 48, owc ? 6 : 0, 0.1]} text="DC IN" w={8} h={2.6} />
+          <Socket power {...power} />
+          <Mark at={[owc ? power.x : 48, owc ? 6 : 0, 0.1]} text="DC IN" w={8} h={2.6} />
           {owc && <Shell at={[-62, 0, 0.14]} size={[3.4, 8, 0.2]} r={0.09} />}
         </group>
         {owc && (
@@ -175,9 +82,10 @@ function LowHub({ model }: { model: 'element' | 'owc' }) {
 
 // Panel coordinates estimated from https://downloads.caldigit.com/TS4/TS4-Chassis-Dimension.png
 function TS4() {
-  const { width: w, height: h, depth: d } = tabletop.hub.ts4;
+  const { width: w, height: h, depth: d } = hubs.ts4;
+  const { panelY, panelZ, power } = hubGeometry('ts4');
   return (
-    <group position-y={h / 2}>
+    <group position-y={panelY}>
       <Shell at={[0, 0, 0]} size={[w - 5, h - 5, d - 9]} color={graphite} r={2} />
       {Array.from({ length: 33 }, (_, i) => (
         <Shell
@@ -195,7 +103,7 @@ function TS4() {
           <Shell at={[0, 0, i * (d / 2 - 3)]} size={[w, h, 5.2]} r={2} color={alloy} metal={0.5} />
         </group>
       ))}
-      <group position-z={d / 2 - 0.4}>
+      <group position-z={panelZ}>
         <Mark text="CalDigit" at={[0, 60, 0.12]} w={24} h={7} color={black} />
         <Disc at={[0, 50, 0.15]} r={0.8} h={0.2} axis="z" color="#6cccfa" />
         <Shell at={[0, -2, 0.16]} size={[2.6, 26, 0.22]} r={0.1} />
@@ -208,7 +116,7 @@ function TS4() {
         ))}
         <Mark text="20W" at={[-7, -61, 0.15]} w={7} h={3} />
       </group>
-      <group rotation-y={Math.PI} position-z={-d / 2 + 0.4}>
+      <group rotation-y={Math.PI} position-z={-panelZ}>
         {[-1, 1].flatMap((i) =>
           [-1, 1].map((j) => <Disc key={i + ':' + j} at={[i * 17, j * 66, 0.12]} axis="z" r={2.1} h={0.2} />),
         )}
@@ -225,13 +133,13 @@ function TS4() {
         ))}
         {[-10, -2].flatMap((x) => [4, -18].map((y) => <Port key={x + ':' + y} x={x} y={y} type="a" vertical />))}
         <Port x={-8} y={-44} type="lan" />
-        <Socket x={hubPowerX.ts4} y={-44} power />
+        <Socket power {...power} />
         <Shell at={[8, -61, 0.1]} size={[9, 3, 0.16]} r={0.07} />
       </group>
     </group>
   );
 }
 
-export default function ThunderboltHub({ model }: { model: Model }) {
+export default function ThunderboltHub({ model }: { model: HubModel }) {
   return model === 'ts4' ? <TS4 /> : <LowHub model={model} />;
 }

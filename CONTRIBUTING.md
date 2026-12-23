@@ -8,6 +8,10 @@ Include the desk size, accessories, camera angle and steps from a blank desk. A 
 
 ## Make a focused change
 
+We currently accept new models within existing product categories only. Name the existing product selector, such as Thunderbolt hub or dock, where the model belongs. A new desk timer category would be out of scope. Device requests should describe equipment that sits on the desk or riser, or attaches to the desk or its installed hardware. Include how it is supported and a link to the exact product. Room furnishings and wall or floor installations are outside the scope of this visualizer.
+
+Adding or refining a device? Start with the [modeling guide](.agents/skills/model-device/SKILL.md). It covers [tabletop models](.agents/skills/model-device/references/tabletop.md), [mounted accessories](.agents/skills/model-device/references/attachments.md) and [verification](.agents/skills/model-device/references/validation.md). You can follow it without an agent. Run `npm run test:models` for a focused check while working.
+
 1. Fork the repository and create a branch from `main`.
 2. Use the [code map](AGENTS.md#where-to-work) to find the feature. Keep geometry calculations separate from rendering.
 3. For new measurements, link the relevant manufacturer drawing or manual and give its page number. Mark estimates clearly. Use millimetres for dimensions and metres in the 3D scene.

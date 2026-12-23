@@ -1,4 +1,4 @@
-import { parseDevice, type TableDevice } from './tabletop';
+import { parseDevices, type DeviceState } from './devices';
 import { isWebcam, type WebcamId } from './webcams';
 import { themeFor, type CableThemeId } from './cableThemes';
 import { defaultCableBundle, type CableBundle } from './cableKit';
@@ -31,7 +31,7 @@ export interface CameraPose {
   target: Point;
 }
 
-export interface Setup {
+export interface Setup extends DeviceState {
   version: typeof SCHEMA_VERSION;
   catalogVersion: typeof CATALOG_VERSION;
   geometryVersion: typeof GEOMETRY_VERSION;
@@ -56,9 +56,6 @@ export interface Setup {
   cableKit?: Finish | 'auto';
   cableBundle?: CableBundle;
   cableTheme?: CableThemeId;
-  hub?: TableDevice<'hub'>;
-  laptop?: TableDevice<'laptop'>;
-  audioInterface?: TableDevice<'audioInterface'>;
   keyboard?: KeyboardId;
   mouse?: true;
   deviceOffset?: DeviceOffset;
@@ -228,9 +225,7 @@ export function parseSetup(value: unknown): Setup {
   if (cableTheme !== undefined && (!cableKit || !themeFor(cableTheme, cableBundle ?? defaultCableBundle(deskId)))) {
     throw new Error('Invalid theme for this cable bundle.');
   }
-  const laptop = value.version >= 25 ? parseDevice('laptop', value.laptop) : undefined;
-  const hub = value.version >= 23 ? parseDevice('hub', value.hub) : undefined;
-  const audioInterface = value.version >= 22 ? parseDevice('audioInterface', value.audioInterface) : undefined;
+  const devices = parseDevices(value, value.version);
   const keyboardValue = value.version >= 15 ? value.keyboard : undefined;
   const keyboard = keyboardIds.find((id) => id === keyboardValue);
   if (keyboardValue !== undefined && !keyboard) throw new Error('This setup contains an invalid keyboard.');
@@ -307,9 +302,7 @@ export function parseSetup(value: unknown): Setup {
     ...(cableKit && cableBundle && { cableBundle }),
     // Older setups allowed either device alone. Keep the existing size, or pair a lone mouse with the 75% model.
     ...((keyboard || mouse) && { keyboard: keyboard ?? 'q1', mouse: true as const }),
-    ...(hub && { hub }),
-    ...(laptop && { laptop }),
-    ...(audioInterface && { audioInterface }),
+    ...devices,
     ...(deviceOffset && { deviceOffset: deviceOffset as DeviceOffset }),
     ...(boomArm && { boomArm }),
     ...(boomArm && micModel && { micModel: micModel as MicModel }),

@@ -1,113 +1,136 @@
-import { act, createRoot, extend } from '@react-three/fiber';
-import * as THREE from 'three';
-import { afterEach, expect, test, vi } from 'vitest';
-import TabletopScene from '../src/TabletopScene';
+import { Vector3, type Object3D } from 'three';
+import { expect, test } from 'vitest';
+import { getDesk } from '../src/catalog';
+import { registry, supportsRiser } from '../src/devices';
+import { deskLaptops, verticalStand } from '../src/devices/laptops';
+import type { DeviceSpec, DimensionsMm } from '../src/devices/spec';
+import { magpadPreview } from '../src/magpad';
 import { riserSpec } from '../src/riser';
-import { defaultSetup } from '../src/setup';
+import { defaultSetup, parseSetup, type Setup } from '../src/setup';
+import { modelSnapshot } from '../src/sharing/exportModel';
+import { shareHash, sharedSetup } from '../src/sharing/links';
+import { productNames } from '../src/studio';
+import { deviceKinds, devicePositions, footprint, tabletop, type DeviceKind } from '../src/tabletop';
+import { tabletopCableRoutes } from '../src/tabletopCableRoutes';
+import TabletopScene from '../src/TabletopScene';
+import { boundsMm, expectDimensions, expectMm, meshCost, withModelScene } from './helpers/modelScene';
 
-import { footprint } from '../src/tabletop';
-import { deskLaptops, verticalStand } from '../src/tabletopLaptop';
+// Independent installed dimensions. A new catalog entry must get a measured target,
+// including feet, front controls, stand and any change in orientation.
+const installed = {
+  audioInterface: {
+    scarlett: { width: 180, depth: 117, height: 47.5 },
+    m2: { width: 190.5, depth: 124.66, height: 46.45 },
+  },
+  hub: {
+    element: { width: 114, depth: 70, height: 18 },
+    owc: { width: 178, depth: 78, height: 22 },
+    ts4: { width: 42, depth: 113.4, height: 141 },
+  },
+  laptop: {
+    macbook14: { width: 93, depth: 312.6, height: 233.2 },
+    macbook16: { width: 93, depth: 355.7, height: 260.1 },
+  },
+} satisfies { [K in DeviceKind]: Record<keyof (typeof tabletop)[K], DimensionsMm> };
 
-const {
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  MeshBasicMaterial,
-  ExtrudeGeometry,
-  CylinderGeometry,
-  TorusGeometry,
-  PlaneGeometry,
-  SphereGeometry,
-} = THREE;
-extend({
-  Group,
-  Mesh,
-  MeshStandardMaterial,
-  MeshBasicMaterial,
-  ExtrudeGeometry,
-  CylinderGeometry,
-  TorusGeometry,
-  PlaneGeometry,
-  SphereGeometry,
-});
+// Rounded up from the largest existing export per family. Review intentional
+// increases alongside the corresponding visual detail and mobile preview.
+const budgets = {
+  laptop: { meshes: 20, triangles: 10000 },
+  hub: { meshes: 110, triangles: 48000 },
+  audioInterface: { meshes: 100, triangles: 27000 },
+} satisfies Record<DeviceKind, { meshes: number; triangles: number }>;
 
-function sizeMm(object: THREE.Object3D) {
-  return new THREE.Box3().setFromObject(object, true).getSize(new THREE.Vector3()).multiplyScalar(1000).toArray();
-}
-function matches(actual: number[], expected: number[]) {
-  expected.forEach((value, i) => expect(Math.abs(actual[i] - value)).toBeLessThan(0.05));
-}
-
-afterEach(() => vi.unstubAllGlobals());
-
-test('tabletop models use metre-scale geometry', async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('document', { createElement: () => ({ getContext: () => ({ fillText() {} }) }) });
-  const scene = new THREE.Scene();
-  const root = createRoot({} as HTMLCanvasElement);
-  await root.configure({
-    scene,
-    frameloop: 'never',
-    size: { width: 100, height: 100, top: 0, left: 0 },
-    gl: { render() {}, setSize() {}, setPixelRatio() {} } as unknown as THREE.WebGLRenderer,
-  });
-  try {
-    for (const [model, expected] of [
-      ['scarlett', [180, 47.5, 117]],
-      ['m2', [190.5, 46.45, 124.66]],
-    ] as const) {
-      const setup = { ...defaultSetup, riser: { id: riserSpec.id, x: 0 },
-        audioInterface: { model, surface: 'riser' as const, position: [0, 0] as [number, number] } };
-      await act(async () => { root.render(<TabletopScene setup={setup} />); });
-      scene.updateMatrixWorld(true);
-      const group = scene.getObjectByName('audioInterface')!;
-      const bounds = new THREE.Box3().setFromObject(group, true);
-      const { x, y, z } = group.getWorldPosition(new THREE.Vector3());
-      const f = footprint(setup, 'audioInterface')!;
-      expect(bounds.min.y * 1000).toBeCloseTo(riserSpec.platformTop, 3);
-      matches(
-        [x - bounds.min.x, bounds.max.x - x, z - bounds.min.z, bounds.max.z - z, bounds.max.y - y]
-          .map((value) => value * 1000),
-        [f.left, f.right, f.back, f.front, f.height],
-      );
-      matches(sizeMm(group), [...expected]);
-      if (model === 'm2') {
-        const parts: number[][] = [];
-        group.traverse((child) => { if (child instanceof Mesh) parts.push(sizeMm(child)); });
-        matches(parts.sort((a, b) => b[0] - a[0])[0], [190.5, 44.45, 107.95]);
-      }
-    }
-    for (const [model, dimensions] of [
-      ['element', [114, 18, 70]],
-      ['owc', [178, 22, 78]],
-      ['ts4', [42, 141, 113.4]],
-    ] as const) {
-      const setup = { ...defaultSetup, hub: { model } };
-      await act(async () => {
-        root.render(<TabletopScene setup={setup} />);
-      });
-      scene.updateMatrixWorld(true);
-      const group = scene.getObjectByName('hub')!;
-      const bounds = new THREE.Box3().setFromObject(group, true);
-      expect(bounds.min.y).toBeCloseTo(0, 6);
-      matches(sizeMm(group), [...dimensions]);
-      const f = footprint(setup, 'hub')!;
-      matches([f.left + f.right, f.height, f.back + f.front], [...dimensions]);
-    }
-    for (const model of ['macbook14', 'macbook16'] as const) {
-      const spec = deskLaptops[model];
-      const setup = { ...defaultSetup, laptop: { model } };
-      await act(async () => { root.render(<TabletopScene setup={setup} />); });
-      scene.updateMatrixWorld(true);
-      const stand = scene.getObjectByName('bookarc-flex-stand')!;
-      const closed = scene.getObjectByName('closed-desk-laptop')!;
-      matches(sizeMm(closed), [spec.height, spec.depth, spec.width]);
-      const [width, height, depth] = sizeMm(stand);
-      expect(width).toBeCloseTo(verticalStand.depth, 1);
-      expect(depth).toBeCloseTo(verticalStand.width, 1);
-      expect(Math.abs(height - verticalStand.height)).toBeLessThan(0.5);
-    }
-  } finally {
-    await act(async () => root.unmount());
+function checkSpec(spec: DeviceSpec) {
+  expect(new URL(spec.source).protocol).toBe('https:');
+  expect(spec.name.trim()).not.toBe('');
+  expect(spec.note.trim()).not.toBe('');
+  for (const length of [spec.width, spec.depth, spec.height]) {
+    expect(Number.isFinite(length) && length > 0).toBe(true);
   }
-});
+}
+
+function checkParts(group: Object3D, setup: Setup) {
+  if (setup.audioInterface?.model === 'm2') {
+    // The M2's source gives the enclosure only.
+    const parts = group.getObjectsByProperty('isMesh', true).map(boundsMm);
+    const volume = (box: (typeof parts)[number]) => {
+      const { x, y, z } = box.getSize(new Vector3());
+      return x * y * z;
+    };
+    const chassis = parts.reduce((a, b) => (volume(a) > volume(b) ? a : b));
+    expectDimensions(chassis, { width: 190.5, depth: 107.95, height: 44.45 });
+  }
+  if (setup.laptop) {
+    const spec = deskLaptops[setup.laptop.model];
+    expectDimensions(boundsMm(group.getObjectByName('closed-desk-laptop')!), {
+      width: spec.height,
+      depth: spec.width,
+      height: spec.depth,
+    });
+    checkSpec(verticalStand);
+    const stand = boundsMm(group.getObjectByName('bookarc-flex-stand')!).getSize(new Vector3());
+    expectMm(stand.x, verticalStand.depth, 'stand width');
+    expectMm(stand.z, verticalStand.width, 'stand depth');
+    expectMm(stand.y, verticalStand.height, 'stand arch', 0.5);
+  }
+}
+
+function checkCable(group: Object3D, setup: Setup, kind: DeviceKind) {
+  const routes = tabletopCableRoutes(setup);
+  const sockets = group.getObjectsByProperty('isGroup', true).filter((o) => o.userData.cableSocket);
+  if (!registry[kind].rearLead) {
+    expect(routes).toHaveLength(0);
+    return;
+  }
+  expect(routes).toHaveLength(1);
+  expect(sockets).toHaveLength(1);
+  const { port } = routes[0];
+  const center = sockets[0].getWorldPosition(new Vector3()).multiplyScalar(1000);
+  expectMm(center.x, port.x, 'socket X');
+  expectMm(center.y, port.y, 'socket Y');
+  expectMm(boundsMm(sockets[0]).min.z, port.z, 'rear socket face');
+}
+
+for (const kind of deviceKinds) {
+  for (const [model, expected] of Object.entries(installed[kind])) {
+    const surfaces = supportsRiser(kind) ? ['desk', 'riser'] : ['desk'];
+    test.each(surfaces)('%s placement and scale of ' + model, async (surface) => {
+      const raised = surface === 'riser';
+      const setup = parseSetup({
+        ...defaultSetup,
+        ...(raised ? { riser: { id: riserSpec.id, x: 75 } } : { magpad: { design: 'black' } }),
+        [kind]: { model, position: [40, 0], ...(raised && { surface }) },
+      });
+      const specs: Record<string, DeviceSpec> = tabletop[kind];
+      checkSpec(specs[model]);
+      expect(sharedSetup(shareHash(setup))).toEqual(setup);
+      const placement = devicePositions(setup)[kind]!;
+      expect(placement.surface).toBe(surface);
+      const f = footprint(setup, kind)!;
+      await withModelScene(<TabletopScene setup={setup} />, (scene) => {
+        const group = scene.getObjectsByProperty('isGroup', true).find((o) => o.userData.dragSection === kind)!;
+        expect(group).toBeDefined();
+        expect(productNames[group.name]).toBe(kind);
+        const box = boundsMm(group);
+        const [x, z] = placement.position;
+        expectDimensions(box, expected);
+        if (registry[kind].mount.type === 'front-magnet')
+          expectMm(box.max.y, -getDesk(setup.deskId).thickness, 'magnetic contact');
+        else expectMm(box.min.y, raised ? riserSpec.platformTop : magpadPreview.thickness, 'base');
+        expectMm(x - box.min.x, f.left, 'left');
+        expectMm(box.max.x - x, f.right, 'right');
+        expectMm(z - box.min.z, f.back, 'back');
+        expectMm(box.max.z - z, f.front, 'front');
+        expectMm(box.max.y - placement.y, f.height, 'clearance');
+        checkCable(group, setup, kind);
+        checkParts(group, setup);
+        const exported = modelSnapshot(group);
+        expectDimensions(boundsMm(exported), expected);
+        const cost = meshCost(exported);
+        expect(cost.meshes).toBeLessThanOrEqual(budgets[kind].meshes);
+        expect(cost.triangles).toBeLessThanOrEqual(budgets[kind].triangles);
+      });
+    });
+  }
+}
