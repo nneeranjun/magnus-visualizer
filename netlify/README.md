@@ -25,6 +25,12 @@ Only direct submission applies the three labels. No submission triggers modeling
 
 ## Development and previews
 
-With `npm run dev`, deploy previews, missing settings or a blocked widget, the dialog prepares a GitHub draft. The visitor reviews and submits it on GitHub with their own account. The draft is editable, so enforce the same scope during review.
+With `npm run dev`, ordinary deploy previews, missing settings or a blocked widget, the dialog prepares a GitHub draft. The visitor reviews and submits it on GitHub with their own account. The draft is editable, so enforce the same scope during review.
 
 Run `npm test -- tests/deviceRequests.test.ts` to exercise the endpoint with simulated services and no live credentials. Test the UI under **Peripherals → Thunderbolt hub or dock → Request a hub or dock**. Opening the draft alone does not post it.
+
+### Testing direct submission on a trusted preview
+
+For a temporary live test, use a separate widget restricted to the exact preview hostname and a short-lived issues-only token. Set the three keys above with the prefix `DEVICE_REQUEST_PREVIEW_` in place of `DEVICE_REQUEST_` as overrides for the trusted source branch only. Leave all shared contexts empty. Never give untrusted PRs these credentials. Rebuild after changing settings.
+
+The preview creates real public issues with a `[Preview test]` prefix to keep duplicate checks separate from production. Close the test issue, revoke the test token and clear the overrides after testing.

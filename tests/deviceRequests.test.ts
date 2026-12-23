@@ -75,7 +75,7 @@ it.each([
   expect((await post(values)).status).toBe(400);
   expect(calls).not.toHaveBeenCalled();
 });
-it('advertises only the public key and disables writes in previews or without secrets', async () => {
+it('advertises only the public key and disables writes in unconfigured previews or without secrets', async () => {
   expect(await (await handler(new Request(url), ctx)).json()).toEqual({ siteKey: 'public' });
   expect(
     await (
@@ -142,4 +142,29 @@ it('fails closed on a GitHub error without exposing credentials', async () => {
   expect(response.status).toBe(502);
   expect(await response.text()).not.toContain('test-token');
   expect(calls).toHaveBeenCalledTimes(2);
+});
+
+it('isolates preview credentials and marks test issues separately from production requests', async () => {
+  const preview = { ...ctx, deploy: { ...ctx.deploy, context: 'deploy-preview' } };
+  const vars: Record<string, string> = {
+    ...env,
+    DEVICE_REQUEST_PREVIEW_TURNSTILE_SITE_KEY: 'preview-key',
+    DEVICE_REQUEST_PREVIEW_TURNSTILE_SECRET: 'preview-secret',
+    DEVICE_REQUEST_PREVIEW_GITHUB_TOKEN: 'preview-token',
+  };
+  vi.stubGlobal('Netlify', { env: { get: (key: string) => vars[key] } });
+  expect(await (await handler(new Request(url), preview)).json()).toEqual({ siteKey: 'preview-key' });
+  expect(await (await handler(new Request(url), ctx)).json()).toEqual({ siteKey: 'public' });
+  calls.mockResolvedValueOnce(Response.json(verified))
+    .mockResolvedValueOnce(Response.json([{ number: 1, title: issueText(device).title }]))
+    .mockResolvedValueOnce(Response.json({ number: 2 }));
+  const reply = await handler(new Request(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: origin },
+    body: JSON.stringify({ ...device, challenge: 'verified' }),
+  }), preview);
+  expect(reply.status).toBe(201);
+  expect((calls.mock.calls[0][1]?.body as URLSearchParams).get('secret')).toBe('preview-secret');
+  expect(calls.mock.calls[2][1]?.headers).toMatchObject({ Authorization: 'Bearer preview-token' });
+  expect(JSON.parse(String(calls.mock.calls[2][1]?.body)).title).toBe('[Preview test] ' + issueText(device).title);
 });

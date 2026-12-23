@@ -16,8 +16,9 @@ function reply(status: number, data: object) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
 }
 
-async function fileRequest(data: DeviceRequest, token: string) {
+async function fileRequest(data: DeviceRequest, token: string, preview: boolean) {
   const issue = issueText(data);
+  if (preview) issue.title = '[Preview test] ' + issue.title;
   const github = async (path: string, body?: object) => {
     const res = await fetch('https://api.github.com/repos/' + repo + path, {
       method: body ? 'POST' : 'GET',
@@ -43,10 +44,12 @@ async function fileRequest(data: DeviceRequest, token: string) {
 }
 
 export default async function handler(req: Request, context: Context) {
-  const siteKey = Netlify.env.get('DEVICE_REQUEST_TURNSTILE_SITE_KEY');
-  const secret = Netlify.env.get('DEVICE_REQUEST_TURNSTILE_SECRET');
-  const token = Netlify.env.get('DEVICE_REQUEST_GITHUB_TOKEN');
-  const enabled = context.deploy.context === 'production' && siteKey && secret && token;
+  const preview = context.deploy.context === 'deploy-preview';
+  const prefix = preview ? 'DEVICE_REQUEST_PREVIEW_' : 'DEVICE_REQUEST_';
+  const siteKey = Netlify.env.get(prefix + 'TURNSTILE_SITE_KEY');
+  const secret = Netlify.env.get(prefix + 'TURNSTILE_SECRET');
+  const token = Netlify.env.get(prefix + 'GITHUB_TOKEN');
+  const enabled = (context.deploy.context === 'production' || preview) && siteKey && secret && token;
   if (req.method === 'GET') return reply(200, { siteKey: enabled ? siteKey : null });
   if (req.method !== 'POST') return reply(405, { error: 'Method not allowed.' });
   if (!enabled) return reply(503, { error: 'Direct requests are unavailable.' });
@@ -78,7 +81,7 @@ export default async function handler(req: Request, context: Context) {
     const result = await response.json();
     if (result.success !== true || result.hostname !== origin.hostname || result.action !== 'device_request')
       return failed();
-    return await fileRequest(data, token);
+    return await fileRequest(data, token, preview);
   } catch {
     return reply(502, { error: 'Could not confirm the GitHub request. Please try again.' });
   }
