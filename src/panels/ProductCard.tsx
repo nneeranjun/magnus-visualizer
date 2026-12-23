@@ -1,4 +1,4 @@
-import { Check, CirclePlus, Minus, type LucideIcon } from 'lucide-react';
+import { CirclePlus, Trash2, type LucideIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { AccessoryId } from '../studio';
 
@@ -14,7 +14,7 @@ type ProductCardProps = {
 
 export function ProductCard({ id, label, icon: Icon, installed, available, open, setInstalled }: ProductCardProps) {
   const card = useRef<HTMLButtonElement>(null);
-  return <div className="product-card">
+  return <div className="product-card" data-installed={installed || undefined}>
     <button type="button" ref={card} aria-label={installed ? label + ', installed' : undefined}
       onClick={() => {
         open();
@@ -30,8 +30,7 @@ export function ProductCard({ id, label, icon: Icon, installed, available, open,
         card.current?.focus({ preventScroll: true });
         setInstalled(false);
       }}>
-      <Check aria-hidden="true" className="badge installed-check" />
-      <Minus aria-hidden="true" className="badge remove-minus" />
+      <Trash2 aria-hidden="true" />
     </button>}
   </div>;
 }

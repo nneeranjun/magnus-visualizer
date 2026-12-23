@@ -201,17 +201,13 @@ main{height:calc(100dvh - var(--bar));position:relative;background:radial-gradie
 .products svg{position:absolute;right:9px;top:9px;width:18px;height:18px}
 .badge{background:var(--blue);border-radius:50%;padding:3px;stroke-width:3}
 .product-card{position:relative;display:grid;min-width:0}
-.quick-remove{position:absolute;right:0;top:0;width:38px;height:38px;display:grid;place-items:center;border-radius:12px;color:white}
-.quick-remove .badge{position:static;width:20px;height:20px}
-.quick-remove .remove-minus{display:none;background:#d62c40}
-.product-card:is(:hover,:focus-within) .installed-check{display:none}
-.product-card:is(:hover,:focus-within) .remove-minus{display:block}
-.quick-remove:is(:hover,:focus-visible) .remove-minus{box-shadow:0 0 0 4px #ff43502b}
+.product-card[data-installed] > button:first-child{border-color:#4389ea}
+.quick-remove{position:absolute;right:0;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#d6dce6}
+.quick-remove svg{position:static;width:28px;height:28px;padding:6px;border-radius:8px;background:#14161be6}
+.quick-remove:is(:hover,:focus-visible,:active) svg{color:#ff8089;background:#48242c}
 @media (hover:none), (pointer:coarse) {
   .quick-remove{width:44px;height:44px}
-  .quick-remove .badge{width:24px;height:24px}
-  .quick-remove .installed-check{display:none}
-  .quick-remove .remove-minus{display:block}
+  .quick-remove svg{width:30px;height:30px}
 }
 .row{margin-top:12px;padding:10px 4px;width:100%;border-top:var(--border);color:#d4dae4;font-size:13px}
 .control-group{padding:0;border:0!important}

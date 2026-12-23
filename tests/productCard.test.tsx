@@ -17,6 +17,9 @@ test('installed products have separate named detail and removal buttons', () => 
   expect(markup).toContain('aria-label="Desk riser, installed"');
   expect(markup).toMatch(/<\/button><button [^>]*aria-label="Remove Desk riser"/);
   expect(markup).not.toContain('aria-label="Add"');
+  expect(markup).toContain('data-installed="true"');
+  expect(markup).toContain('lucide-trash');
+  expect(markup).not.toContain('lucide-minus');
 });
 
 test('absent and unavailable products never offer removal', () => {
