@@ -39,6 +39,7 @@
 }
 .device-request form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
 }
 .device-request form p {

@@ -112,11 +112,14 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
       const widget = await loadChallenge();
       if (!live || !verification.current) return;
       setMode('direct');
-      const id = widget.render(verification.current, {
+      const container = verification.current;
+      const form = container.closest('form')!;
+      const compact = form.clientWidth < 300;
+      const id = widget.render(container, {
         sitekey: siteKey,
         action: 'device_request',
         theme: 'dark',
-        size: window.innerWidth < 380 ? 'compact' : 'flexible',
+        size: compact ? 'compact' : 'flexible',
         callback: (token: string) => {
           if (live) setChallenge(token);
         },
@@ -125,7 +128,19 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
           if (live) setMode('github');
         },
       });
-      remove = () => widget.remove(id);
+      // Re-render only when the available space crosses Turnstile's flexible minimum.
+      const observer = new ResizeObserver(() => {
+        if (live && form.isConnected && (form.clientWidth < 300) !== compact) {
+          observer.disconnect();
+          setChallenge('');
+          setAttempt(n => n + 1);
+        }
+      });
+      observer.observe(form);
+      remove = () => {
+        observer.disconnect();
+        widget.remove(id);
+      };
     }
     prepare().catch(() => {
       if (live) setMode('github');
