@@ -6,7 +6,7 @@ import { productNames } from './studio';
 import { highlightAccessory } from './accessoryHover';
 import { Euler, Matrix4, Mesh, Plane, Quaternion, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import { DESK_HEIGHT } from './catalog';
-import { armPoints, poses, screenRig, type Pose } from './monitors';
+import { armPoints, poses, tiltRange, screenRig, type Pose } from './monitors';
 import { dragArmPose, dragMonitorPose, type ArmSection } from './armDragPose';
 import { coverRotation, deskGeometry, mm, preview as dimensions } from './geometry';
 import { guardBoomPose, guardBoomSlide, guardSpeakerAim, guardSpeakerSlide, guardCover, guardHanger, guardHeight, guardMonitors, guardRiser, headRotation, withPose, type Contact } from './contact';
@@ -22,7 +22,7 @@ import { monitorSnapDistance, monitorSnapGuide, nearestMonitorSnap, screenBounds
 type Section = ArmSection | 'clamp' | 'screen' | 'rotation' | 'lid' | 'height' | 'riser' | 'hanger' | 'hub' | 'audioInterface' | 'laptop' | 'desktop-devices' | 'boom-clamp' | 'boom-mic' | 'speaker-aim' | 'speaker-slide' | 'light-height';
 type Pixel = readonly [number, number];
 export type Adjustment = Pick<Setup, 'monitors' | 'cover' | 'height' | 'riser' | 'hanger' | 'hub' | 'audioInterface' | 'laptop' | 'deviceOffset' | 'boomX' | 'boomPose' | 'speakerAim' | 'speakerPositions' | 'ergoArchHeight'>;
-export type MonitorDragMode = 'position' | 'slide' | 'aim' | 'fine';
+export type MonitorDragMode = 'position' | 'slide' | 'aim' | 'tilt' | 'fine';
 
 interface Grip {
   index: number;
@@ -189,7 +189,7 @@ export function useSceneDrag(
       const { index, section, hit } = picked;
       // Keyboard modifiers are sampled only at the start of the drag.
       const dragSnap = !event.shiftKey;
-      const aimScreen = fineAdjustments || event.ctrlKey || event.metaKey;
+      const forcedSwivel = fineAdjustments || event.ctrlKey || event.metaKey;
       const bounds = canvas.getBoundingClientRect();
       const transform = new Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
       const pixel = (point: Vector3): Pixel => {
@@ -433,7 +433,14 @@ export function useSceneDrag(
         }
         const applyPose = (current: Adjustment, next: Pose) => check(current, withPose(current.monitors, index, next));
         if (section === 'screen') {
-          if (!aimScreen && !swivelStart) {
+          const mode = forcedSwivel || swivelStart ? 'aim' : layout.screens[index].laptop ? 'position' : monitorDragMode;
+          if (mode === 'tilt') {
+            const range = tiltRange(rig.mount);
+            return (current, _, y) => applyPose(current, {
+              ...pose, tilt: bounded(pose.tilt - y * 0.45, range.min, range.max),
+            });
+          }
+          if (mode !== 'aim') {
             const gripOffset = hit.clone().sub(translated(rig.vesa));
             const [hitX, hitY] = pixel(hit.clone());
             const [aboveX, aboveY] = pixel(hit.clone().add(new Vector3(0, 0.01, 0)));

@@ -1,7 +1,7 @@
 import { Euler } from 'three/src/math/Euler.js';
 import { Vector3 } from 'three/src/math/Vector3.js';
 import { headRotation } from './contact';
-import { curveDepth, headOffset, screenSize, type Monitor, type Pose } from './monitors';
+import { curveDepth, headOffset, screenFaceDepth, screenSize, type Monitor, type Pose } from './monitors';
 import type { Point } from './setup';
 
 export interface ScreenBounds { x: Point; y: Point; front: number }
@@ -22,6 +22,21 @@ export function screenBounds(screen: Monitor, pose: Pose, vesa: Point): ScreenBo
     return [min, (min + max) / 2, max];
   };
   return { x: span('x'), y: span('y'), front: Math.max(...points.map((point) => point.z)) };
+}
+
+// Use the physical edge facing the neighbor. A portrait screen exchanges its
+// local width and height axes. The midpoint stays stable when the edge tilts.
+export function bezelDepth(screen: Monitor, vesa: Point, axis: 'x' | 'y', direction: number) {
+  const {width, height} = screenSize(screen);
+  const rotation = new Euler(...headRotation(screen.pose));
+  const horizontal = new Vector3(1,0,0).applyEuler(rotation)[axis];
+  const vertical = new Vector3(0,1,0).applyEuler(rotation)[axis];
+  const useWidth = Math.abs(horizontal) >= Math.abs(vertical);
+  const x = useWidth ? direction * Math.sign(horizontal) * width / 2 : 0;
+  const y = useWidth ? 0 : direction * Math.sign(vertical) * height / 2;
+  return vesa[2] + new Vector3(x - screen.offsetX, y - screen.offsetY,
+    headOffset + screenFaceDepth(screen) + curveDepth(x, screen.radius) - curveDepth(screen.offsetX, screen.radius))
+    .applyEuler(rotation).z;
 }
 
 export function monitorSnapDistance(pixelsPerMillimeter: number) {

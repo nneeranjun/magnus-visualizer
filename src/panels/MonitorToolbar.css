@@ -1,0 +1,56 @@
+.monitor-toolbar {
+  position:absolute;
+  top:calc(var(--edge) + 54px);
+  right:var(--edge);
+  z-index:1;
+  width:92px;
+  max-height:calc(100% - 2 * var(--edge) - 54px);
+  overflow:auto;
+  scrollbar-width:thin;
+  padding:6px;
+  color:#f2f5fc;
+  background:var(--glass);
+  border:var(--border);
+  border-radius:16px;
+  box-shadow:0 12px 32px #0003;
+}
+.monitor-caption {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:34px;
+  padding-bottom:5px;
+  border-bottom:var(--border);
+  font-size:12px;
+}
+.monitor-caption button { display:grid; place-items:center; width:23px; height:28px; border-radius:8px }
+.screen-inches { display:none }
+.tool-strip { display:grid; gap:3px; padding-top:6px }
+.tool-strip button {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  height:clamp(46px,7.5dvh,58px);
+  font-size:13px;
+  font-weight:500;
+  border-radius:11px;
+}
+.tool-strip svg { width:19px; height:19px; stroke-width:1.7 }
+.monitor-toolbar button:hover { background:#ffffff12 }
+.tool-strip button[aria-pressed=true] { color:#80b6ff; background:#1b304c }
+@media(max-width:760px), (max-width:1024px) and (orientation:portrait), (max-height:480px) {
+  .monitor-toolbar {
+    top:auto;
+    bottom:calc(var(--sheet,0px) + var(--edge) + 6px);
+    width:min(360px,calc(100% - var(--frame-left) - 16px));
+    max-height:calc(100% - var(--sheet,0px) - 70px);
+  }
+  .monitor-caption { padding-left:5px }
+  .monitor-caption button { width:30px }
+  .screen-inches { display:inline }
+  .tool-strip { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:0 }
+  .tool-strip button { height:46px; font-size:clamp(10px,2.9vw,12px) }
+  .tool-strip svg { width:17px; height:17px }
+}
