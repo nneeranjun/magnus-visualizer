@@ -17,6 +17,8 @@
   "dependencies": {
     "@react-three/fiber": "^9.0.0",
     "fflate": "^0.8.4",
+    "htmlparser2": "^10.1.0",
+    "ipaddr.js": "^2.5.0",
     "lucide-react": "^1.94.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
@@ -25,6 +27,7 @@
   },
   "devDependencies": {
     "@netlify/functions": "^7.1.1",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.187.0",

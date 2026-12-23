@@ -75,3 +75,30 @@
   opacity: 0.6;
   cursor: default;
 }
+.device-request .request-match {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  background: var(--card);
+  border: 1px solid var(--card-line);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.request-match small {
+  color: #a5c9ff;
+}
+.request-match strong {
+  display: block;
+  margin-top: 4px;
+}
+.request-match button {
+  flex-shrink: 0;
+  min-height: 44px;
+  color: #a5c9ff;
+  background: transparent;
+  border: none;
+  font: inherit;
+  font-size: 0.86rem;
+}

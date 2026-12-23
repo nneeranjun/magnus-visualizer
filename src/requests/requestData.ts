@@ -22,7 +22,7 @@ export const repo = 'nneeranjun/magnus-visualizer';
 export const issueBase = 'https://github.com/' + repo + '/issues';
 export type DeviceRequest = { category: Category; manufacturer: string; model: string; url: string };
 
-function name(value: unknown, max: number) {
+export function productName(value: unknown, max: number) {
   if (typeof value !== 'string') return;
   const text = value.normalize('NFKC').trim().replace(/ +/g, ' ');
   if (
@@ -38,11 +38,16 @@ export function validateRequest(input: unknown): DeviceRequest | string {
   if (!input || typeof input !== 'object') return 'Invalid request.';
   const { category, manufacturer, model, url } = input as Record<string, unknown>;
   if (!acceptsRequests(category)) return 'Choose an existing product category.';
-  const brand = name(manufacturer, 60);
-  const product = name(model, 100);
+  const brand = productName(manufacturer, 60);
+  const product = productName(model, 100);
   if (!brand || !product) return 'Enter a manufacturer and model using plain text.';
-  const invalid = 'Enter a public HTTPS product link without sign-in details.';
-  if (typeof url !== 'string' || url.length > 600 || /[\s<>`\\]/u.test(url)) return invalid;
+  const link = productURL(url);
+  if (!link) return 'Enter a public HTTPS product link without sign-in details.';
+  return { category, manufacturer: brand, model: product, url: link.href };
+}
+
+export function productURL(url: unknown): URL | undefined {
+  if (typeof url !== 'string' || url.length > 600 || /[\s<>`\\]/u.test(url)) return;
   try {
     const link = new URL(url);
     if (
@@ -53,16 +58,16 @@ export function validateRequest(input: unknown): DeviceRequest | string {
       !/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(link.hostname) ||
       /\.(local|internal|localhost)$/.test(link.hostname)
     )
-      return invalid;
+      return;
     link.hash = '';
     for (const key of [...link.searchParams.keys()]) {
-      if (/token|secret|password|signature|api.key/i.test(key)) return invalid;
+      if (/token|secret|password|signature|api.key/i.test(key)) return;
       if (/^(utm_|gclid|fbclid)/i.test(key)) link.searchParams.delete(key);
     }
-    if (link.href.length > 600) return invalid;
-    return { category, manufacturer: brand, model: product, url: link.href };
+    if (link.href.length > 600) return;
+    return link;
   } catch {
-    return invalid;
+    return;
   }
 }
 

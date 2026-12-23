@@ -6,6 +6,7 @@ import {
   repo,
   issueBase,
   issueText,
+  productURL,
   requestCategories,
   validateRequest,
   type Category,
@@ -68,6 +69,35 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
   const [result, setResult] = useState<{ number: number; duplicate: boolean }>();
   const [draft, setDraft] = useState('');
 
+  const [url, setUrl] = useState('');
+  const [details, setDetails] = useState<{ manufacturer: string; model: string }>();
+  const [editing, setEditing] = useState(false);
+  const link = productURL(url)?.href;
+
+  useEffect(() => {
+    if (!link || editing) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      let suggestion;
+      try {
+        const response = await fetch('/.netlify/functions/product-lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: link }),
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+        });
+        if (response.ok) suggestion = (await response.json()).product;
+      } catch { /* Keep requests usable when a site blocks lookups. */ }
+      if (controller.signal.aborted) return;
+      if (suggestion?.manufacturer && suggestion?.model) setDetails(suggestion);
+      else setEditing(true);
+    }, 550);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [link, editing, url]);
+
   useEffect(() => {
     dialog.current?.showModal();
   }, []);
@@ -108,7 +138,7 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || mode === 'loading') return;
+    if (!link || (!editing && !details) || busy || mode === 'loading') return;
     const data = validateRequest({ ...Object.fromEntries(new FormData(event.currentTarget)), category });
     if (typeof data === 'string') {
       setError(data);
@@ -198,22 +228,50 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
             setError('');
           }}
         >
-          <p className="secondary">
-            Choose a model from this category. Your request will be public on GitHub. Leave out personal
-            information.
-          </p>
-          <label>
-            Manufacturer
-            <input required name="manufacturer" autoComplete="off" maxLength={60} readOnly={busy} />
-          </label>
-          <label>
-            Model
-            <input required name="model" autoComplete="off" maxLength={100} readOnly={busy} />
-          </label>
+          <p className="secondary">Paste a public product link. Your request will be visible on GitHub.</p>
           <label>
             Product page
-            <input required type="url" name="url" placeholder="https://" maxLength={600} readOnly={busy} />
+            <input required type="url" name="url" placeholder="https://" maxLength={600} readOnly={busy}
+              autoComplete="off" value={url} onChange={event => {
+                const next = event.target.value.trim();
+                if (next === url) return;
+                setUrl(next);
+                setEditing(false);
+                setDetails(undefined);
+              }} />
           </label>
+          {url && !link && <small>Use a public HTTPS link without sign-in details.</small>}
+          {link && !editing && (
+            <div className="request-match" role="status">
+              {details ? (
+                <div>
+                  <small>{requestCategories[category].name}</small>
+                  <strong>{details.manufacturer} {details.model}</strong>
+                  <input type="hidden" name="manufacturer" value={details.manufacturer} />
+                  <input type="hidden" name="model" value={details.model} />
+                </div>
+              ) : <span>Looking up product…</span>}
+              <button type="button" disabled={busy} onClick={() => {
+                setEditing(true);
+                setDraft('');
+              }}>{details ? 'Edit' : 'Enter manually'}</button>
+            </div>
+          )}
+          {link && editing && (
+            <>
+              {!details && <small>Enter the manufacturer and model to continue.</small>}
+              <label>
+                Manufacturer
+                <input required name="manufacturer" defaultValue={details?.manufacturer}
+                  autoComplete="off" maxLength={60} readOnly={busy} />
+              </label>
+              <label>
+                Model
+                <input required name="model" defaultValue={details?.model}
+                  autoComplete="off" maxLength={100} readOnly={busy} />
+              </label>
+            </>
+          )}
           <div ref={verification} hidden={mode !== 'direct'} />
           {error && <div role="alert">{error}</div>}
           {mode === 'github' && (
@@ -226,7 +284,7 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
           ) : (
             <button
               className="button button-primary"
-              disabled={busy || mode === 'loading' || (mode === 'direct' && !challenge)}
+              disabled={!link || (!details && !editing) || busy || mode === 'loading' || (mode === 'direct' && !challenge)}
             >
               {busy
                 ? mode === 'github'

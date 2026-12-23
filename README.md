@@ -21,7 +21,7 @@ Run `npm test` for the test suite and `npm run build` for type checking and a pr
 
 ## Contributing
 
-Missing a model? Open its existing product panel and choose **Request**. Include the manufacturer, model and a public product page. Requests are public GitHub issues reviewed by a maintainer. See [device request setup](netlify/README.md) for configuration and local testing.
+Missing a model? Open its existing product panel and choose **Request**. Paste a public product URL. Check the suggested manufacturer and model, or enter them manually. Requests are public GitHub issues reviewed by a maintainer. See [device request setup](netlify/README.md) for configuration and local testing.
 
 [Report a bug or request a feature](https://github.com/nneeranjun/magnus-visualizer/issues/new/choose). For code changes, see the [contribution guide](CONTRIBUTING.md), [pull request policy](CONTRIBUTING.md#pull-request-policy) and [code map](AGENTS.md#where-to-work). Pull requests run tests and a production build through GitHub Actions.
 
