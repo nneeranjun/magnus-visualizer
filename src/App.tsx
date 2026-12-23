@@ -1,3 +1,4 @@
+import { fitMonitorResize } from './monitorResize';
 import { tabletop } from './tabletop';
 import { addPeripheral, PeripheralDetails, peripheralLabels } from './panels/PeripheralDetails';
 import { adapter, webcams } from './webcams';
@@ -248,6 +249,16 @@ export default function App() {
     if (!lidAtRest()) return false;
     const current = useStore.getState().active;
     const before = current.monitors;
+    const resizing = requested.preset === before.preset && requested.screens.some((s, i) =>
+      s.diagonal !== before.screens[i].diagonal || s.ratio !== before.screens[i].ratio);
+    if (resizing) {
+      const fitted = fitMonitorResize(current, requested);
+      if (fitted) {
+        change({ monitors: fitted });
+        setMovementStatus('Adjusted monitor spacing to fit the new screen size.');
+        return true;
+      }
+    }
     if (current.riser && requested.mountSurface === 'riser' && (
       before.mountSurface !== 'riser' || before.preset !== requested.preset || before.dualMount !== requested.dualMount ||
       (requested.preset === 'dual' && requested.screens.some((s, i) => s.diagonal !== before.screens[i]?.diagonal))
@@ -266,7 +277,7 @@ export default function App() {
     }
     const result = guardMonitors(current, requested);
     const collision = result.hit && [result.hit.first, result.hit.second];
-    if (collision?.includes('monitor 1') && collision.includes('monitor 2')) {
+    if (!resizing && collision?.includes('monitor 1') && collision.includes('monitor 2')) {
       const spaced = requested.dualMount === 'separate'
         ? spaceSeparateArms(current, requested) : spaceSharedArm(current, requested);
       if (spaced) {
