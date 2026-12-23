@@ -67,8 +67,7 @@ h2 { font-size: 1rem; font-weight: 650; letter-spacing: -0.01em; }
 .accessory-settings .monitor-field { margin: 8px 0; }
 .accessory-detail { display: grid; gap: 10px; min-width: 0; padding: 11px; background: var(--card); border: 1px solid var(--card-line); border-radius: var(--card-radius); }
 .accessory-detail[hidden] { display: none; }
-.accessory-detail > label:first-child { font-weight: 650; font-size: .88rem; }
-.accessory-detail > label:first-child, .accessory-detail-options > label:has(input[type="checkbox"]) {
+.accessory-detail-options > label:has(input[type="checkbox"]) {
   display: flex; align-items: center; gap: 7px;
 }
 .accessory-detail-options { display: grid; gap: 10px; }

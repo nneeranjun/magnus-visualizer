@@ -169,12 +169,18 @@ export default function App() {
     { id: 'casters', label: 'Casters', installed: !!casters, available: true },
   ];
 
-  const panelTitle = selectedAccessory ? accessories.find(item=>item.id===selectedAccessory)?.label :
+  const detail = accessories.find(item => item.id === selectedAccessory);
+  // Undo and blocked additions can leave no settings to show. Keep unavailable
+  // items open so their compatibility explanation is still accessible.
+  useEffect(() => {
+    if (detail?.available && !detail.installed) setPanel(categories[detail.id]);
+  }, [detail?.id, detail?.installed, detail?.available]);
+
+  const panelTitle = detail ? detail.label :
     panel==='cables' ? 'Cable management' : panel && panel in sections ? sections[panel as Section][0] :
     panel==='shop'?'Shop this setup':panel==='library'?'My setups':panel==='info'?'Dimensions & sources':panel==='share'?'Share setup':panel==='view'?'View':'Cables & power';
   const accessoryPanel = (id: AccessoryId) => ({hidden:selectedAccessory!==id,className:'accessory-detail'});
   const sectionProps = (id: Target | "view") => ({hidden:panel!==id});
-  // Both grid actions and detail switches go through the same placement and cleanup rules.
   const setInstalled: Record<AccessoryId, (enabled: boolean) => void> = {
     riser: enabled => { if (enabled !== !!riser) toggleRiser(); },
     mat: enabled => {
@@ -629,7 +635,6 @@ export default function App() {
             {(selectedAccessory === 'laptop' || selectedAccessory === 'keyboardMouse' || selectedAccessory === 'hub' || selectedAccessory === 'audioInterface') &&
               <PeripheralDetails id={selectedAccessory} setup={active} change={change} />}
               <div {...accessoryPanel('riser')}>
-                <label><input type="checkbox" checked={!!riser} onChange={event => setInstalled.riser(event.target.checked)} /> {riserSpec.name}</label>
                 {riser && <div className="accessory-detail-options">
                   <label className="monitor-field"><span>Riser finish</span>
                     <AccessoryFinish value={riser.finish} onChange={(finish) => change({ riser: { ...riser, finish } })} />
@@ -640,8 +645,6 @@ export default function App() {
                 </div>}
               </div>
               <div {...accessoryPanel('ethernet')}>
-                <label><input type="checkbox" checked={!!ethernet}
-                  onChange={(event) => setInstalled.ethernet(event.target.checked)} /> {ethernetSpec.name}</label>
                 {ethernet && <div className="accessory-detail-options">
                   <label className="monitor-field"><span>Mounting leg</span>
                     <select value={ethernet.leg} onChange={(event) => changeEthernet(event.target.value === 'left' ? 'left' : 'right')}>
@@ -654,8 +657,6 @@ export default function App() {
                 </div>}
               </div>
               <div {...accessoryPanel('pc')}>
-                <label><input type="checkbox" checked={!!pcMount}
-                  onChange={(event) => setInstalled.pc(event.target.checked)} /> {pcMountSpec.name}</label>
                 {pcMount && <div className="accessory-detail-options">
                   <label className="monitor-field"><span>Case model</span>
                     <select value={pcMount.model ?? 'custom'} onChange={event => changePcMount(
@@ -706,8 +707,6 @@ export default function App() {
                 </div>}
               </div>
               <div {...accessoryPanel('hanger')}>
-                <label><input type="checkbox" checked={!!hanger}
-                  onChange={(event) => setInstalled.hanger(event.target.checked)} /> {hangerSpec.name}</label>
                 {hanger && <div className="accessory-detail-options">
                   <label><input type="checkbox" checked={!hanger.headsetHidden}
                     onChange={(event) => changeHanger({ ...hanger, headsetHidden: !event.target.checked })} />
@@ -728,7 +727,6 @@ export default function App() {
                 </div>}
               </div>
               <div {...accessoryPanel('mat')}>
-                <label><input type="checkbox" checked={!!magpad} onChange={(event) => setInstalled.mat(event.target.checked)} /> {magpadSpec.name}</label>
                 {magpad && <div className="accessory-detail-options">
                   <label className="monitor-field"><span>Mat design</span>
                     <select value={magpad.design ?? 'auto'} onChange={(event) => {
@@ -749,8 +747,6 @@ export default function App() {
                 </div>}
               </div>
               <div {...accessoryPanel('boom')}>
-                <label><input type="checkbox" checked={!!active.boomArm}
-                  onChange={(event) => setInstalled.boom(event.target.checked)} /> {boomSpec.name}</label>
                 {active.boomArm && <><label className="monitor-field"><span>Mounting edge</span>
                   <select value={active.boomArm} onChange={(event) => mountBoom(event.target.value as BoomSide)}>
                     <option value="left">Left side</option>
@@ -780,8 +776,6 @@ export default function App() {
                 </>}
               </div>
               <div {...accessoryPanel('speakers')}>
-                <label><input type="checkbox" checked={!!active.speakerStands} disabled={!speakerFits && !active.speakerStands}
-                  onChange={(event) => setInstalled.speakers(event.target.checked)} /> {speakerSpec.name} pair</label>
                 {active.speakerStands && speakerFits && <label className="monitor-field"><span>Speakers</span>
                   <select value={speakerModel ?? 'mr3'} onChange={event => {
                     const model = event.target.value as SpeakerModel;
@@ -795,8 +789,6 @@ export default function App() {
                 {!speakerFits && <small className="secondary">The current setup leaves too little clear rear-edge mounting space for both stands.</small>}
               </div>
               <div {...accessoryPanel('casters')}>
-                <label><input type="checkbox" checked={!!casters}
-                  onChange={(event) => setInstalled.casters(event.target.checked)} /> {casterSpec.name}</label>
                 {casters && <div className="accessory-detail-options">
                   <label><input type="checkbox" checked={casters.locked}
                     onChange={(event) => changeCasters({ locked: event.target.checked })} /> Lock all four brakes</label>
@@ -804,15 +796,11 @@ export default function App() {
               </div>
               <div {...accessoryPanel('ergo')}>
                 {!lightCompatible && <p className="secondary">Use a landscape monitor to attach the ErgoArch.</p>}
-                {lightCompatible && <label><input type="checkbox" checked={!!active.ergoArch}
-                  onChange={(event) => setInstalled.ergo(event.target.checked)} /> {ergoArchSpec.name}</label>}
                 {panel === 'ergo' && lightCompatible && active.ergoArch &&
                   <WebcamPicker setup={active} onChange={webcam => change({ webcam })}/>}
                 {lightCompatible && active.ergoArch && <small className="secondary">Drag the bar or arm to adjust height. Remove the light before rotating the display.</small>}
               </div>
               <div {...accessoryPanel('rgb')}>
-                <label><input type="checkbox" checked={!!rgbStrip && !!active.magrgb} disabled={!rgbStrip}
-                  onChange={(event) => setInstalled.rgb(event.target.checked)} /> {magrgbSpec.name}</label>
                 {!rgbStrip && <small className="secondary">{deskId === 'magnus-pro-compact' ?
                   'MAGRGB is incompatible with Compact.' : 'MAGRGB fit is unverified for XXL.'}</small>}
                 {rgbStrip && active.magrgb && <label className="monitor-field accessory-settings"><span>MAGRGB lighting</span>

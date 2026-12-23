@@ -62,7 +62,6 @@ export function PeripheralDetails({ id, setup, change }: {
   const { model, options, choose, hint } = details[id];
   const modelLabel = id === 'keyboardMouse' ? 'Keyboard model' : id === 'laptop' ? 'Laptop model' : label + ' model';
   return <div className="accessory-detail">
-    <label><input type="checkbox" checked={!!model} onChange={event => change(peripheralPatch(id, event.target.checked))} /> {label}</label>
     {model && <div className="accessory-detail-options">
       <label className="monitor-field stacked-field">
         <span>{modelLabel}</span>

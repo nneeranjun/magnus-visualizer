@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import { ProductCard } from '../src/panels/ProductCard';
-import { peripheralPatch } from '../src/panels/PeripheralDetails';
+import { peripheralPatch, PeripheralDetails } from '../src/panels/PeripheralDetails';
 import { defaultSetup, readLibrary } from '../src/setup';
 import { shareHash, sharedSetup } from '../src/sharing/links';
 import { travel, useHistory, useStore } from '../src/store';
@@ -34,6 +34,9 @@ test('absent and unavailable products never offer removal', () => {
 test.each(['keyboardMouse', 'hub', 'audioInterface', 'laptop'] as const)(
   'removing %s survives sharing and reload and undoes in a single step', id => {
     const active = { ...defaultSetup, ...peripheralPatch(id, true) };
+    const detail = renderToStaticMarkup(<PeripheralDetails id={id} setup={active} change={() => {}} />);
+    expect(detail).toContain('<select');
+    expect(detail).not.toContain('type="checkbox"');
     useStore.setState({ active, retained: undefined, named: [] });
     useHistory.setState({ past: [], future: [] });
     const { change, load } = useStore.getState();
