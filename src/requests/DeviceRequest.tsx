@@ -1,3 +1,4 @@
+import { listingTitle, sharedListing, type Suggestion } from './listingTitle';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { MessageSquarePlus, X } from 'lucide-react';
@@ -70,12 +71,13 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
   const [draft, setDraft] = useState('');
 
   const [url, setUrl] = useState('');
-  const [details, setDetails] = useState<{ manufacturer: string; model: string }>();
+  const [details, setDetails] = useState<Suggestion & { source?: 'title' | 'path' }>();
+  const [shared, setShared] = useState<(Suggestion & { source: 'title' | 'path' }) | null>(null);
   const [editing, setEditing] = useState(false);
   const link = productURL(url)?.href;
 
   useEffect(() => {
-    if (!link || editing) return;
+    if (!link || editing || details) return;
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       let suggestion;
@@ -89,14 +91,15 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
         if (response.ok) suggestion = (await response.json()).product;
       } catch { /* Keep requests usable when a site blocks lookups. */ }
       if (controller.signal.aborted) return;
-      if (suggestion?.manufacturer && suggestion?.model) setDetails(suggestion);
+      if (shared && (!suggestion || suggestion.source === 'path')) setDetails(shared);
+      else if (suggestion?.manufacturer && suggestion?.model) setDetails(suggestion);
       else setEditing(true);
     }, 550);
     return () => {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [link, editing, url]);
+  }, [link, editing, url, shared, details]);
 
   useEffect(() => {
     dialog.current?.showModal();
@@ -243,15 +246,28 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
             setError('');
           }}
         >
-          <p className="secondary">Paste a public product link. Your request will be visible on GitHub.</p>
+          <p className="secondary">Paste a public product link, with or without its title. Requests are public on GitHub.</p>
           <label>
             Product page
             <input required type="url" name="url" placeholder="https://" maxLength={8192} readOnly={busy}
-              autoComplete="off" value={url} onChange={event => {
+              autoComplete="off" value={url}
+              onPaste={event => {
+                const listing = sharedListing(event.clipboardData.getData('text/plain'));
+                if (!listing?.suggestion || busy) return;
+                event.preventDefault();
+                setUrl(listing.url);
+                setShared(listing.suggestion);
+                setDetails(undefined);
+                setEditing(false);
+                setDraft('');
+                setError('');
+              }}
+              onChange={event => {
                 const raw = event.target.value.trim();
                 const next = raw.length > url.length + 1 ? productURL(raw)?.href ?? raw : raw;
                 if (next === url) return;
                 setUrl(next);
+                setShared(null);
                 setEditing(false);
                 setDetails(undefined);
               }} />
@@ -261,7 +277,9 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
             <div className="request-match" role="status">
               {details ? (
                 <div>
-                  <small>{requestCategories[category].name}</small>
+                  <small>{details.source === 'path' ? 'From the URL · Check the name'
+                    : details.source === 'title' ? 'From your pasted title · Check the name'
+                    : requestCategories[category].name}</small>
                   <strong>{details.manufacturer} {details.model}</strong>
                   <input type="hidden" name="manufacturer" value={details.manufacturer} />
                   <input type="hidden" name="model" value={details.model} />
@@ -275,10 +293,19 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
           )}
           {link && editing && (
             <>
-              {!details && <small>Enter the manufacturer and model to continue.</small>}
+              {!details && <small>Paste the listing title into Manufacturer to fill both fields, or enter them separately.</small>}
               <label>
                 Manufacturer
                 <input required name="manufacturer" defaultValue={details?.manufacturer}
+                  onPaste={event => {
+                    const parsed = listingTitle(event.clipboardData.getData('text/plain'));
+                    if (!parsed || busy || details) return;
+                    event.preventDefault();
+                    setDetails({ ...parsed, source: 'title' });
+                    setEditing(false);
+                    setDraft('');
+                    setError('');
+                  }}
                   autoComplete="off" maxLength={60} readOnly={busy} />
               </label>
               <label>

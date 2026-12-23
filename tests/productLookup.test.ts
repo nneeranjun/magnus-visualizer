@@ -1,3 +1,4 @@
+import { listingTitle, pathSuggestion, sharedListing } from '../src/requests/listingTitle';
 import { expect, it, vi } from 'vitest';
 import lookup from '../netlify/functions/product-lookup.mjs';
 import { identifyProduct, publicAddress } from '../netlify/lib/productPage';
@@ -49,11 +50,12 @@ it('restricts lookups to same-origin JSON submissions and falls back on invalid 
   expect(await (await post('https://example.net')).json()).toEqual({ product: null });
 });
 
-it('strips Amazon search context before lookup and handles known listings offline', async () => {
+it('strips Amazon search context before lookup and does not infer a product from an ASIN', async () => {
   const read = vi.fn(async () => ({ html: '' }));
   const link = 'https://www.amazon.com/ASUS-ROG-Gasket-Mount-Hot-Swappable-PBT/dp/B0CP6J59XB/ref=sr_1_1_sspa?keywords=other&dib=' + 'x'.repeat(800);
-  expect(await identifyProduct(link, read)).toEqual({ manufacturer: 'ASUS', model: 'ROG Azoth' });
-  expect(read).not.toHaveBeenCalled();
+  expect(await identifyProduct(link, read)).toBeNull();
+  expect(read).toHaveBeenCalledWith(new URL('https://www.amazon.com/dp/B0CP6J59XB'), expect.any(AbortSignal));
+  expect(await identifyProduct(link, async () => ({ html: script(node) }))).toEqual(product);
 });
 
 it('extracts other Amazon titles and store names without relying on URL slugs or search terms', async () => {
@@ -68,4 +70,31 @@ it('extracts other Amazon titles and store names without relying on URL slugs or
     .toEqual({ manufacturer: 'ASUS', model: 'ROG Azoth' });
   expect(productMetadata('<title>Amazon.com: Robot Check</title>', item)).toBeNull();
   expect(await identifyProduct('https://amazon.com.example.org/dp/B0CP6J59XB', async () => ({ html: '' }))).toBeNull();
+});
+
+it('accepts a shared product title without sending clipboard content to the retailer', () => {
+  const link = 'https://www.amazon.com/dp/B000000001';
+  expect(sharedListing('ASUS ROG Azoth Wireless Mechanical Gaming Keyboard - Black\n' + link))
+    .toEqual({ url: link, suggestion: { manufacturer: 'ASUS', model: 'ROG Azoth', source: 'title' } });
+  expect(sharedListing('https://www.amazon.com/Example-X42-Wireless-Mouse/dp/B000000001?keywords=wrong'))
+    .toEqual({ url: link, suggestion: { manufacturer: 'Example', model: 'X42', source: 'path' } });
+  expect(sharedListing(link + ' ' + link)).toBeNull();
+  expect(listingTitle('Logitech MX Master 3S - Wireless Performance Mouse')).toEqual({ manufacturer: 'Logitech', model: 'MX Master 3S' });
+  expect(listingTitle('Shure SM7B Vocal Microphone')).toEqual({ manufacturer: 'Shure', model: 'SM7B' });
+  expect(listingTitle('Elgato Stream Deck MK.2 - Studio Controller')).toEqual({ manufacturer: 'Elgato', model: 'Stream Deck MK.2' });
+  expect(listingTitle('Wireless Keyboard 123')).toBeNull();
+});
+
+it('suggests names only from descriptive paths and never from query parameters', async () => {
+  const page = 'https://store.example/product/example-x42-hero-wireless-mouse/123';
+  expect(await identifyProduct(page, async () => { throw Error('Unavailable'); }))
+    .toEqual({ manufacturer: 'Example', model: 'X42 Hero', source: 'path' });
+  expect(pathSuggestion(new URL('https://store.example/products/keyboard?q=example-x42'))).toBeNull();
+  expect(pathSuggestion(new URL('https://www.amazon.com/dp/B000000001'))).toBeNull();
+});
+
+it('uses the page-specific product in a multi-product graph and reads retailer headings', () => {
+  expect(productMetadata(script([node, { ...node, url: url.href }]), url)).toEqual(product);
+  expect(productMetadata('<h1>Example X42 Wireless Mouse</h1>', new URL('https://store.example/product/123')))
+    .toEqual({ manufacturer: 'Example', model: 'X42' });
 });

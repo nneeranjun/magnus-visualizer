@@ -2,7 +2,7 @@ import { resolve4 } from 'node:dns';
 import { get } from 'node:https';
 import ipaddr from 'ipaddr.js';
 import { productURL } from '../../src/requests/requestData';
-import { knownListing } from './amazonMetadata';
+import { pathSuggestion } from '../../src/requests/listingTitle';
 import { productMetadata } from './productMetadata';
 
 export function publicAddress(address: string) {
@@ -53,13 +53,23 @@ function readPage(url: URL, signal: AbortSignal): Promise<Page> {
 
 export async function identifyProduct(input: unknown, read = readPage) {
   const signal = AbortSignal.timeout(5500);
-  let url = productURL(input);
-  for (let hop = 0; url && hop <= 2; hop++) {
-    const known = knownListing(url);
-    if (known) return known;
-    const page = await read(url, signal);
-    if ('html' in page) return productMetadata(page.html, url);
-    url = productURL(new URL(page.redirect, url).href);
+  const original = productURL(input);
+  if (!original) return null;
+  let url: URL | undefined = original;
+  try {
+    for (let hop = 0; url && hop <= 2; hop++) {
+      const page = await read(url, signal);
+      if ('html' in page) {
+        const product = productMetadata(page.html, url);
+        if (product) return product;
+        break;
+      }
+      url = productURL(new URL(page.redirect, url).href);
+      if (!url) return null;
+    }
+  } catch {
+    // A blocked store can still have a useful product path.
   }
-  return null;
+  const suggestion = pathSuggestion(original);
+  return suggestion && { ...suggestion, source: 'path' };
 }
