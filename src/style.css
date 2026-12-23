@@ -202,8 +202,8 @@ main{height:calc(100dvh - var(--bar));position:relative;background:radial-gradie
 .product-card{position:relative;display:grid;min-width:0}
 .product-card[data-installed] > button:first-child{border-color:#4389ea}
 .quick-remove{position:absolute;right:0;top:0;width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:#d6dce6}
-.quick-remove svg{position:static;width:20px;height:20px;padding:3px;border-radius:50%;stroke-width:3;color:white;background:#d62c40}
-.quick-remove:is(:hover,:focus-visible,:active) svg{box-shadow:0 0 0 4px #ff43502b}
+.quick-remove svg{position:static;width:20px;height:20px;padding:3px;border-radius:50%;stroke-width:3;color:#ffa5ad;background:#562f38;box-shadow:inset 0 0 0 1px #ff8b982e}
+.quick-remove:is(:hover,:focus-visible,:active) svg{color:white;background:#d62c40;box-shadow:0 0 0 4px #ff43502b}
 @media (hover:none), (pointer:coarse) {
   .quick-remove{width:44px;height:44px}
   .quick-remove svg{width:24px;height:24px}
