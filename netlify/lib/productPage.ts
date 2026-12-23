@@ -2,6 +2,7 @@ import { resolve4 } from 'node:dns';
 import { get } from 'node:https';
 import ipaddr from 'ipaddr.js';
 import { productURL } from '../../src/requests/requestData';
+import { knownListing } from './amazonMetadata';
 import { productMetadata } from './productMetadata';
 
 export function publicAddress(address: string) {
@@ -54,6 +55,8 @@ export async function identifyProduct(input: unknown, read = readPage) {
   const signal = AbortSignal.timeout(5500);
   let url = productURL(input);
   for (let hop = 0; url && hop <= 2; hop++) {
+    const known = knownListing(url);
+    if (known) return known;
     const page = await read(url, signal);
     if ('html' in page) return productMetadata(page.html, url);
     url = productURL(new URL(page.redirect, url).href);

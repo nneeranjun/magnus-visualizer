@@ -1,3 +1,5 @@
+import { amazonTitle } from './amazonMetadata';
+import { amazonListing } from '../../src/requests/amazon';
 import { Parser } from 'htmlparser2';
 import { productName } from '../../src/requests/requestData';
 
@@ -22,8 +24,10 @@ export function productMetadata(html: string, page: URL) {
   const meta = new Map<string, string>();
   const products: Fields[] = [];
   let title = '', json = '', reading = '';
+  let listingTitle = '', byline = '';
   const parser = new Parser({
     onopentag(tag, attrs) {
+      if (attrs.id === 'productTitle' || attrs.id === 'bylineInfo') reading = attrs.id;
       if (tag === 'meta') {
         const key = (attrs.property || attrs.name || attrs.itemprop || '').toLowerCase();
         if (attrs.content && !meta.has(key)) meta.set(key, attrs.content.trim());
@@ -35,10 +39,14 @@ export function productMetadata(html: string, page: URL) {
       }
     },
     ontext(chunk) {
+      if (reading === 'productTitle') listingTitle += chunk;
+      if (reading === 'bylineInfo') byline += chunk;
       if (reading === 'title') title += chunk;
       if (reading === 'script') json += chunk;
     },
     onclosetag(tag) {
+      if ((reading === 'productTitle' && tag === 'span') || (reading === 'bylineInfo' && tag === 'a'))
+        reading = '';
       if (tag !== reading) return;
       reading = '';
       if (tag === 'script') {
@@ -54,6 +62,11 @@ export function productMetadata(html: string, page: URL) {
   const heading = text(meta.get('og:title') || meta.get('twitter:title') || title);
   if (!product && /\b(?:captcha|access denied|not found|firmware update|just a moment|sign in|404)\b/i.test(heading))
     return null;
+  if (amazonListing(page)) {
+    const brand = text(product?.brand) || text(product?.manufacturer) || meta.get('product:brand') || text(byline);
+    const name = text(product?.model) || text(product?.name) || text(listingTitle) || heading;
+    return amazonTitle(name, brand);
+  }
   const parts = heading.split(/\s+[|–—-]\s+/).filter(Boolean);
   // A site name is only a brand hint when it matches the site's domain.
   const compact = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, '');

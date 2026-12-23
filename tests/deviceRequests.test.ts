@@ -168,3 +168,9 @@ it('isolates preview credentials and marks test issues separately from productio
   expect(calls.mock.calls[2][1]?.headers).toMatchObject({ Authorization: 'Bearer preview-token' });
   expect(JSON.parse(String(calls.mock.calls[2][1]?.body)).title).toBe('[Preview test] ' + issueText(device).title);
 });
+
+it('uses the canonical Amazon variant in public issues and discards search and tracking data', () => {
+  const data = validateRequest({ ...device, url: 'https://www.amazon.com/slug/dp/B0CP6J59XB/ref=sr?keywords=private&dib=tracking&th=1' });
+  expect(data).toMatchObject({ url: 'https://www.amazon.com/dp/B0CP6J59XB' });
+  expect(typeof validateRequest({ ...device, url: 'https://amazon.com/dp/B0CP6J59XB?token=private' })).toBe('string');
+});

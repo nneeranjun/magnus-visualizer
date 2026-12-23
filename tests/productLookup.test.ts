@@ -48,3 +48,24 @@ it('restricts lookups to same-origin JSON submissions and falls back on invalid 
   expect((await post('https://example.com')).status).toBe(403);
   expect(await (await post('https://example.net')).json()).toEqual({ product: null });
 });
+
+it('strips Amazon search context before lookup and handles known listings offline', async () => {
+  const read = vi.fn(async () => ({ html: '' }));
+  const link = 'https://www.amazon.com/ASUS-ROG-Gasket-Mount-Hot-Swappable-PBT/dp/B0CP6J59XB/ref=sr_1_1_sspa?keywords=other&dib=' + 'x'.repeat(800);
+  expect(await identifyProduct(link, read)).toEqual({ manufacturer: 'ASUS', model: 'ROG Azoth' });
+  expect(read).not.toHaveBeenCalled();
+});
+
+it('extracts other Amazon titles and store names without relying on URL slugs or search terms', async () => {
+  const read = vi.fn(async (_page: URL) => ({
+    html: '<a id="bylineInfo">Visit the Example Store</a><span id="productTitle">Example Alpha 75 Wireless Mechanical Keyboard - Black</span>',
+  }));
+  expect(await identifyProduct('https://amazon.co.uk/gp/product/B000000001?keywords=unrelated', read))
+    .toEqual({ manufacturer: 'Example', model: 'Alpha 75' });
+  expect(read.mock.calls[0][0].href).toBe('https://www.amazon.co.uk/dp/B000000001');
+  const item = new URL('https://www.amazon.com/dp/B000000001');
+  expect(productMetadata('<title>Amazon.com: ASUS ROG Azoth Wireless Mechanical Gaming Keyboard - Black</title>', item))
+    .toEqual({ manufacturer: 'ASUS', model: 'ROG Azoth' });
+  expect(productMetadata('<title>Amazon.com: Robot Check</title>', item)).toBeNull();
+  expect(await identifyProduct('https://amazon.com.example.org/dp/B0CP6J59XB', async () => ({ html: '' }))).toBeNull();
+});

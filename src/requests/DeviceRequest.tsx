@@ -231,9 +231,10 @@ function RequestDialog({ category, title, dismiss }: { category: Category; title
           <p className="secondary">Paste a public product link. Your request will be visible on GitHub.</p>
           <label>
             Product page
-            <input required type="url" name="url" placeholder="https://" maxLength={600} readOnly={busy}
+            <input required type="url" name="url" placeholder="https://" maxLength={8192} readOnly={busy}
               autoComplete="off" value={url} onChange={event => {
-                const next = event.target.value.trim();
+                const raw = event.target.value.trim();
+                const next = raw.length > url.length + 1 ? productURL(raw)?.href ?? raw : raw;
                 if (next === url) return;
                 setUrl(next);
                 setEditing(false);

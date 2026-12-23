@@ -1,3 +1,4 @@
+import { amazonListing } from './amazon';
 import type { AccessoryId } from '../studio';
 
 // Only panels with existing product families can accept models. Keep this module browser and server safe.
@@ -47,7 +48,7 @@ export function validateRequest(input: unknown): DeviceRequest | string {
 }
 
 export function productURL(url: unknown): URL | undefined {
-  if (typeof url !== 'string' || url.length > 600 || /[\s<>`\\]/u.test(url)) return;
+  if (typeof url !== 'string' || url.length > 8192 || /[\s<>`\\]/u.test(url)) return;
   try {
     const link = new URL(url);
     if (
@@ -64,6 +65,8 @@ export function productURL(url: unknown): URL | undefined {
       if (/token|secret|password|signature|api.key/i.test(key)) return;
       if (/^(utm_|gclid|fbclid)/i.test(key)) link.searchParams.delete(key);
     }
+    const listing = amazonListing(link);
+    if (listing) return listing.url;
     if (link.href.length > 600) return;
     return link;
   } catch {
