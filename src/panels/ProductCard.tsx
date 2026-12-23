@@ -1,4 +1,4 @@
-import { CirclePlus, Trash2, type LucideIcon } from 'lucide-react';
+import { CirclePlus, Minus, type LucideIcon } from 'lucide-react';
 import { useRef } from 'react';
 import type { AccessoryId } from '../studio';
 
@@ -30,7 +30,7 @@ export function ProductCard({ id, label, icon: Icon, installed, available, open,
         card.current?.focus({ preventScroll: true });
         setInstalled(false);
       }}>
-      <Trash2 aria-hidden="true" />
+      <Minus aria-hidden="true" />
     </button>}
   </div>;
 }
