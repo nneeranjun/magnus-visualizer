@@ -2,7 +2,7 @@ import { useNotice } from './useNotice';
 import { type ReactNode } from 'react';
 import type { DeskId } from './catalog';
 import { acceptsLaptop } from './laptop';
-import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, fitWarnings, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
+import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, changeMonitorSpec, fitsArm, fitsSize, fitsWeight, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
   sizeRatios, type MonitorLayout, type ScreenSize } from './monitors';
 import type { Riser } from './riser';
 
@@ -35,18 +35,35 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
   if (!screen) return null;
   const rig = screenRig(layout, index, deskId, riser);
   const mount = mountSpecs[rig.mount];
-  const warnings = screen.laptop ? [] : fitWarnings(screen, rig.mount);
-  const sizeOutsideRange = !screen.laptop && (screen.diagonal < mount.minSize || screen.diagonal > mount.maxSize);
+
+  const sizeLimit = (kind: typeof rig.mount) => {
+    const { minSize, maxSize } = mountSpecs[kind];
+    return (minSize ? minSize + '–' : 'up to ') + maxSize + '″';
+  };
+  const weightLimit = mount.minMass + '–' + mount.maxMass + ' kg';
+  const other = layout.singleMount === 'single' ? 'heavy' : 'single';
+  const invalidPair = offersDualMount(layout.preset) && layout.screens.some(s => !s.laptop && !fitsArm(s, 'dual'));
 
   function selectSize(diagonal: ScreenSize) {
-    const ratio = sizeRatios[diagonal];
-    if (diagonal === screen.diagonal && ratio === screen.ratio) return;
-    // Legacy custom dimensions would otherwise override the new size selection.
-    const next = { ...screen, diagonal, ratio, width: null, height: null };
-    const problem = monitorProblem(next);
+    if (diagonal === screen.diagonal && sizeRatios[diagonal] === screen.ratio) return;
+    const next = changeMonitorSpec(layout, index, { diagonal });
+    if (!next) return;
+    const problem = monitorProblem(next.screens[index]);
     setError(problem ?? '');
-    if (problem) return false;
-    return changeLayout({ ...layout, screens: layout.screens.map((item, i) => i === index ? next : item) });
+    if (!problem) changeLayout(next);
+  }
+
+  function commitWeight(input: HTMLInputElement) {
+    const mass = input.value === '' && !input.validity.badInput ? null : input.valueAsNumber;
+    if (mass === screen.mass) return;
+    const next = changeMonitorSpec(layout, index, { mass });
+    if (!next || !input.validity.valid) {
+      setError('Enter ' + weightLimit + ' without the stand, or leave the weight blank.');
+      input.value = String(screen.mass ?? '');
+      return;
+    }
+    setError('');
+    if (!changeLayout(next)) input.value = String(screen.mass ?? '');
   }
 
   return <div className="monitor-editor">
@@ -55,6 +72,7 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
       <div className="monitor-tabs arm-options">
         {([undefined, 'separate'] as const).map(mode =>
           <button key={mode ?? 'shared'} type="button" className="button" aria-pressed={layout.dualMount === mode}
+            disabled={invalidPair && layout.dualMount !== mode}
             onClick={() => { if (layout.dualMount !== mode) changeLayout(changeDualMount(layout, mode)); }}>
             <svg width="56" height="24" viewBox="0 0 56 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
               <rect x="3" y="2" width="23" height="13" rx="2" />
@@ -65,6 +83,7 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
             <span>{mode ? 'Separate clamps' : 'Shared clamp'}</span>
           </button>)}
       </div>
+      {invalidPair && <p className="monitor-warnings">Correct the saved screen size or weight before switching arms.</p>}
     </div>}
     {layout.screens.length > 1 && <div className="monitor-tabs" role="group" aria-label="Screen to edit">
       {layout.screens.map((item, i) =>
@@ -77,13 +96,28 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
     <div className="monitor-columns" key={index}>
       {!screen.laptop && <div className="monitor-card">
         <div className="section-line"><strong>Screen size</strong><span>{screen.diagonal}″</span></div>
+        <p className="arm-limits">{mount.name.replace('MAGNUS ', '')} · {sizeLimit(rig.mount)}</p>
         <div className="size-grid" role="group" aria-label="Screen size">
-          {sizes.map(size => <button className="button" key={size} aria-pressed={size === screen.diagonal}
+          {sizes.map(size => <button className="button" key={size} disabled={!fitsSize(size, rig.mount)} aria-pressed={size === screen.diagonal}
             onClick={() => selectSize(size)}>{size}″</button>)}
         </div>
-        {sizeOutsideRange && <p className="monitor-warnings" role="status">{warnings[0]}</p>}
+        <label className="monitor-field">
+          <span>Weight without stand (kg) <small>{weightLimit}</small></span>
+          <input key={screen.mass ?? 'unknown'} type="number" min={mount.minMass} max={mount.maxMass}
+            step="any" inputMode="decimal" defaultValue={screen.mass ?? ''} placeholder="Unknown · not checked"
+            onBlur={event => commitWeight(event.currentTarget)}
+            onKeyDown={event => {
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') {
+                event.currentTarget.value = String(screen.mass ?? '');
+                event.currentTarget.blur();
+              }
+            }} />
+        </label>
+        {!fitsSize(screen.diagonal, rig.mount) && <p className="monitor-warnings">Saved size outside this arm’s range. Choose {sizeLimit(rig.mount)}.</p>}
+        {!fitsWeight(screen.mass, rig.mount) && <p className="monitor-warnings">Saved weight outside this arm’s range. Enter {weightLimit}.</p>}
+        {error && <p role="alert" className="monitor-warnings">{error}</p>}
       </div>}
-      {error && <p role="alert" className="movement-status">{error}</p>}
       {acceptsLaptop(rig.mount) && <SelectField label="Mounted device" value={screen.laptop ? 'laptop' : 'monitor'}
         onChange={(value) => changeLayout(changeMountedDevice(layout, index, value === 'laptop'))}>
         <option value="monitor">Monitor</option><option value="laptop">Laptop Mount Attachment</option>
@@ -91,9 +125,11 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
       {mountOptions}
       {!screen.laptop && layout.screens.length === 1 && <SelectField label="Mount model" value={layout.singleMount}
         onChange={(value) => { setError(''); changeLayout(changeSingleMount(layout, value === 'heavy' ? 'heavy' : 'single')); }}>
-        <option value="single">Single Monitor Arm</option>
-        <option value="heavy" disabled={layout.mountSurface === 'riser'}>Heavy Duty Monitor Arm</option>
+        <option value="single" disabled={!fitsArm(screen, 'single')}>Single Monitor Arm</option>
+        <option value="heavy" disabled={layout.mountSurface === 'riser' || !fitsArm(screen, 'heavy')}>Heavy Duty Monitor Arm</option>
       </SelectField>}
+      {!screen.laptop && layout.screens.length === 1 && !fitsArm(screen, other) &&
+        <small className="secondary">{mountSpecs[other].name.replace('MAGNUS ', '')} · {sizeLimit(other)} · {mountSpecs[other].minMass}–{mountSpecs[other].maxMass} kg</small>}
       {riser && supportsRiserMount(layout) && <SelectField label="Mounting surface" value={layout.mountSurface ?? 'desk'}
         onChange={(value) => changeLayout(changeMountSurface(layout, value === 'riser' ? 'riser' : undefined))}>
         <option value="desk">Desktop</option><option value="riser">Desk riser</option>
