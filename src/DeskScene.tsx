@@ -1,3 +1,4 @@
+import { deviceKinds, hasDeviceLead } from './devices';
 import MidTowerCase from './MidTowerCase';
 import EvoCase from './EvoCase';
 import PcCableScene from './PcCableScene';
@@ -208,7 +209,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
   const sideFrame = useMemo(() => sideFrameGeometry(setup.deskId, tray), [setup.deskId, tray]);
   const coverPanel = coverGeometry(setup.deskId);
   const hingeZ = layout.back + preview.coverPivotInset;
-  const frameZ = layout.split + 150;
+  const frameZ = layout.split + preview.crossbar.offsetFromSplit;
   const casters = setup.casters;
   const targetAngle = useRef(angle);
   targetAngle.current = angle;
@@ -251,10 +252,10 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             </group>
             {setup.magpad && !showJaws && <MagpadScene deskId={setup.deskId}
               design={magpadDesign(setup.deskId, setup.finish, setup.magpad)} />}
-            {!showJaws && (setup.hub || setup.audioInterface || setup.laptop) && <TabletopScene setup={setup}/>}
+            {!showJaws && deviceKinds.some(kind => setup[kind]) && <TabletopScene setup={setup}/>}
             {!showJaws && setup.keyboard && <DesktopDevicesScene deskId={setup.deskId}
               keyboard={setup.keyboard} hasMat={!!setup.magpad} offset={setup.deviceOffset} surface={setup} />}
-            <Box size={[desk.width - 82, 25, 145]} at={[0, -32.5, frameZ]} color={colors.frame} />
+            <Box size={[desk.width - 82, 25, preview.crossbar.depth]} at={[0, -32.5, frameZ]} color={colors.frame} />
             <Box size={[244, 2, 111]} at={[0, -45.8, frameZ]} color={colors.frame} />
             <Box size={[158, 21, 73]} at={[0, -57, frameZ]} color="#2c3132" />
             {[-1, 1].map((end) => <Fastener key={end} at={[end * 111, -47, frameZ]} color="#575d5d" />)}
@@ -295,7 +296,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
           {!isolate && setup.boomArm && <BoomArmScene setup={setup} />}
-          {(setup.hub || setup.audioInterface) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
+          {hasDeviceLead(setup) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
           {setup.speakerStands && <SpeakerCableScene setup={setup} trayOnly={isolate} />}
           {!isolate && setup.speakerStands && <SpeakerMountScene setup={setup} />}
           {setup.magrgb && <MagrgbScene lid={renderedLidAngle} deskId={setup.deskId} mode={setup.magrgb} outlet={rgbOutlet(setup)} />}

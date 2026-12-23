@@ -1,10 +1,11 @@
+import { hasDeviceLead } from './devices';
 import type { DeskId } from './catalog';
 import { deskGeometry, integratedOutletFace, preview, trayGeometry } from './geometry';
 import { magrgbGeometry } from './magrgb';
 import type { Point, Setup } from './setup';
 
 export function hasCables(setup: Setup) {
-  return !!setup.pcMount || setup.monitors.screens.some(screen => !screen.laptop) || !!setup.speakerStands ||
+  return hasDeviceLead(setup) || !!setup.pcMount || setup.monitors.screens.some(screen => !screen.laptop) || !!setup.speakerStands ||
     !!setup.boomArm || !!setup.ethernet || !!(setup.magrgb && magrgbGeometry(setup.deskId));
 }
 

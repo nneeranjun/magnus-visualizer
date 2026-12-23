@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three';
-import { Shell, graphite, silver } from './DeviceParts';
-import { deskLaptops, verticalStand, type DeskLaptopModel } from './tabletopLaptop';
+import { Shell, graphite, silver } from '../parts/Primitives';
+import { deskLaptops, verticalStand, type DeskLaptopModel } from '../laptops';
 
 const aluminum = '#a9adb4';
 

@@ -1,0 +1,4 @@
+interface:
+  display_name: "MAGNUS Device Modeling"
+  short_description: "Build and verify scale-accurate MAGNUS Studio devices"
+  default_prompt: "Use $model-device to add a model to an existing MAGNUS Studio product category and verify its dimensions, placement, and appearance."

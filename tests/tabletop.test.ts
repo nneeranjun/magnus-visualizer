@@ -5,7 +5,7 @@ import { clampDeviceOffset, desktopDevicePlacement } from '../src/desktopDevices
 import { deskGeometry } from '../src/geometry';
 import { headOffset, makeLayout, screenRig, screenSize } from '../src/monitors';
 import { riserSpec } from '../src/riser';
-import { deskLaptops, laptopFootprint, verticalStand } from '../src/tabletopLaptop';
+import { deskLaptops, laptopFootprint, verticalStand } from '../src/devices/laptops';
 import { defaultSetup, parseSetup, type Setup } from '../src/setup';
 import { shareHash, sharedSetup } from '../src/sharing/links';
 import { overlaps, surfaceBounds } from '../src/surfacePlacement';
