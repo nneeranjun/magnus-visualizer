@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
-import { trayGeometry } from './geometry';
+import { deskGeometry, preview, trayGeometry } from './geometry';
 import { monitorCableRoute } from './monitorCables';
-import { pcCases, pcMountGeometry } from './pcMount';
+import { pcCases, pcGeometry } from './pcMount';
 import { powerStripGeometry } from './powerStrip';
 import type { Setup } from './setup';
 
@@ -10,7 +10,7 @@ import type { Setup } from './setup';
 export function pcCableRoutes(setup: Setup) {
   const { pcMount, deskId, monitors, riser } = setup;
   if (!pcMount) return;
-  const { tower } = pcMountGeometry(deskId, pcMount);
+  const { tower } = pcGeometry(deskId, pcMount, !!setup.magpad);
   const [cx, cy, cz] = tower.at;
   const spec = pcMount.model && pcCases[pcMount.model];
   const rear = cz - pcMount.depth / 2;
@@ -22,6 +22,12 @@ export function pcCableRoutes(setup: Setup) {
   // clear by returning toward the desk only above the top of the case.
   function drop(x: number, y: number, lane: number) {
     const bundleX = cx + lane * 8;
+    if (pcMount?.placement === 'desktop') {
+      const slot = deskGeometry(deskId, 0).split - preview.coverCableGap / 2;
+      return [new Vector3(x, y, rear), new Vector3(x, y, rear - 40),
+        new Vector3(bundleX, Math.min(30, y - 5), slot + 8),
+        new Vector3(bundleX, 12, slot), new Vector3(bundleX, -43, slot)];
+    }
     const leadZ = rear - 55;
     const outside = Math.min(dropZ, leadZ - 12);
     const path = [new Vector3(x, y, rear), new Vector3(x, y, leadZ),

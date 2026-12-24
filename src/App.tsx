@@ -18,7 +18,7 @@ import { travel, useStore, useHistory } from './store';
 import type { SnapGuide } from './monitorSnap';
 import { Component, useEffect, lazy, Suspense, useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
 import { deskIds, evidence, finishes, getDesk, type DeskId, type Finish } from './catalog';
-import { defaultSetup, type CameraPose, type Setup, type View } from './setup';
+import { chooseDesk, defaultSetup, type CameraPose, type Setup, type View } from './setup';
 import SetupLibrary from './sharing/SetupLibrary';
 import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
@@ -38,7 +38,8 @@ import { riserPlacement, riserSpec } from './riser';
 import { fitOnInstalledRiser, fitRiser } from './riserFit';
 import { ethernetGeometry, ethernetSpec, type EthernetExtender } from './ethernet';
 
-import { pcCases, isCaseModel, casePreviewDepth, defaultPcMount, pcMountGeometry, pcMountSpec, type PcMount } from './pcMount';
+import { fitDesktopPc } from './pcFit';
+import { pcCases, desktopDepthLimit, isCaseModel, casePreviewDepth, defaultPcMount, pcMountGeometry, pcMountSpec, type PcMount } from './pcMount';
 
 import { defaultHanger, hangerEdges, hangerHeadset, hangerSpec, type Hanger } from './hanger';
 import { casterRise, casterSpec, type Casters } from './casters';
@@ -150,10 +151,10 @@ export default function App() {
   const rgbStrip = magrgbGeometry(deskId);
   const hasLaptop = monitors.screens.some((screen) => screen.laptop);
   const laptopOnly = monitors.preset === 'single' && hasLaptop;
-  const speakerFits = useMemo(() => speakerMounts({ deskId, monitors, riser, speakerPositions: active.speakerPositions }).length === 2,
-    [deskId, monitors, riser, active.speakerPositions]);
-  const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, speakerStands: active.speakerStands, speakerPositions: active.speakerPositions }).length > 0,
-    [deskId, monitors, riser, active.speakerStands, active.speakerPositions]);
+  const speakerFits = useMemo(() => speakerMounts({ deskId, monitors, riser, pcMount, speakerPositions: active.speakerPositions }).length === 2,
+    [deskId, monitors, riser, pcMount, active.speakerPositions]);
+  const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, pcMount, speakerStands: active.speakerStands, speakerPositions: active.speakerPositions }).length > 0,
+    [deskId, monitors, riser, pcMount, active.speakerStands, active.speakerPositions]);
   const accessories: { id: AccessoryId; label: string; installed: boolean; available: boolean; icon?: typeof Keyboard }[] = [
     { id: 'keyboardMouse', label: peripheralLabels.keyboardMouse, installed: !!active.keyboard, available: true, icon: peripheralIcons.keyboardMouse },
     { id: 'laptop', label: peripheralLabels.laptop, installed: !!active.laptop, available: true, icon: peripheralIcons.laptop },
@@ -161,7 +162,7 @@ export default function App() {
     { id: 'audioInterface', label: peripheralLabels.audioInterface, installed: !!active.audioInterface, available: true, icon: peripheralIcons.audioInterface },
     { id: 'riser', label: 'Desk riser', installed: !!riser, available: true },
     { id: 'mat', label: 'MAGPAD', installed: !!magpad, available: true },
-    { id: 'pc', label: 'PC mount', installed: !!pcMount, available: true },
+    { id: 'pc', label: 'PC tower', installed: !!pcMount, available: true },
     { id: 'hanger', label: 'Headphone hanger', installed: !!hanger, available: true },
     { id: 'ergo', label: 'ErgoArch', installed: lightCompatible && !!active.ergoArch, available: lightCompatible },
     { id: 'rgb', label: 'MAGRGB', installed: !!rgbStrip && !!active.magrgb, available: !!rgbStrip },
@@ -205,8 +206,8 @@ export default function App() {
   const riserX = riser && Math.round(riserPlacement(deskId, riser.x).x);
   const { boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions } = active;
   const existingContact = useMemo(() =>
-    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
-  [deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
+    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
+  [deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
   const status = movementStatus || (existingContact && (
     'Existing overlap between ' + existingContact.first + ' and ' + existingContact.second + '. Move them apart.'
   )) || (rgbStrip && active.magrgb && rgbOutlet(active) === undefined
@@ -261,6 +262,10 @@ export default function App() {
   function changeSize(id: DeskId) {
     if (!lidAtRest()) return;
     const current = useStore.getState().active;
+    if (current.pcMount?.placement) {
+      placeDesktopPc(current, chooseDesk(current, id));
+      return;
+    }
     const hit = checkChange(current, { ...current, deskId: id });
     reportContact(hit);
     if (!hit) selectDesk(id);
@@ -307,6 +312,10 @@ export default function App() {
           ? 'Moved the two clamps apart to fit both screens.' : 'Adjusted the dual arm to fit both screens.');
         return true;
       }
+    }
+    if (current.pcMount?.placement && collision?.includes('PC tower') &&
+        (requested.preset !== before.preset || resizing || requested.dualMount !== before.dualMount)) {
+      return placeDesktopPc(current, { ...current, monitors: requested });
     }
     if (result.monitors !== current.monitors) change({ monitors: result.monitors });
     reportContact(result.hit);
@@ -381,8 +390,27 @@ export default function App() {
     if (!hit) change({ ethernet });
   }
 
+  function placeDesktopPc(current: Setup, target: Setup) {
+    const fitted = fitDesktopPc(current, target);
+    reportContact();
+    if (!fitted) {
+      const limit = desktopDepthLimit(target.deskId);
+      setMovementStatus(target.pcMount && target.pcMount.depth > limit
+        ? 'Choose a case up to ' + limit + ' mm deep to leave room for cables.'
+        : 'No room for this layout. Try the other side, a smaller case or a wider desk.');
+      return false;
+    }
+    change(fitted);
+    if (fitted.monitors !== target.monitors || fitted.riser !== target.riser || fitted.boomArm !== target.boomArm) {
+      setMovementStatus('Moved equipment to make room for the PC.');
+    }
+    return true;
+  }
+
   function changePcMount(pcMount?: PcMount) {
+    if (!lidAtRest()) return false;
     const current = useStore.getState().active;
+    if (pcMount?.placement) return placeDesktopPc(current, { ...current, pcMount });
     const height = pcMount
       ? Math.max(current.height, Math.ceil(pcMountGeometry(current.deskId, pcMount).minimumHeight - casterRise(current.casters)))
       : current.height;
@@ -411,7 +439,7 @@ export default function App() {
 
   function changeCasters(casters?: Casters) {
     const current = useStore.getState().active;
-    const height = !casters && current.pcMount
+    const height = !casters && current.pcMount && !current.pcMount.placement
       ? Math.max(current.height, Math.ceil(pcMountGeometry(current.deskId, current.pcMount).minimumHeight))
       : current.height;
     const hit = checkChange(current, { ...current, casters, height });
@@ -675,6 +703,14 @@ export default function App() {
               </div>
               <div {...accessoryPanel('pc')}>
                 {pcMount && <div className="accessory-detail-options">
+                  <label className="monitor-field"><span>PC placement</span>
+                    <select value={pcMount.placement ?? 'mounted'} onChange={event => changePcMount({
+                      ...pcMount, placement: event.target.value === 'desktop' ? 'desktop' : undefined,
+                    })}>
+                      <option value="mounted">Under desk (PC mount)</option>
+                      <option value="desktop">On desk</option>
+                    </select>
+                  </label>
                   <label className="monitor-field"><span>Case model</span>
                     <select value={pcMount.model ?? 'custom'} onChange={event => changePcMount(
                       isCaseModel(event.target.value)
@@ -689,17 +725,17 @@ export default function App() {
                     <AccessoryFinish value={pcMount.caseFinish}
                       onChange={(caseFinish) => change({ pcMount: { ...pcMount, caseFinish } })} />
                   </label>
-                  <label className="monitor-field"><span>PC mounting leg</span>
+                  <label className="monitor-field"><span>{pcMount.placement ? 'Desk side' : 'PC mounting leg'}</span>
                     <select value={pcMount.leg} onChange={(event) => changePcMount({
                       ...pcMount, leg: event.target.value === 'left' ? 'left' : 'right',
                     })}>
-                      <option value="right">Right leg</option>
-                      <option value="left">Left leg</option>
+                      <option value="right">{pcMount.placement ? 'Right' : 'Right leg'}</option>
+                      <option value="left">{pcMount.placement ? 'Left' : 'Left leg'}</option>
                     </select>
                   </label>
                   {pcMount.model ? <div className="secondary">
                     <a href={pcCases[pcMount.model].source} target="_blank" rel="noreferrer">{pcMount.width} W × {pcMount.height} H × {pcMount.depth} D mm</a>
-                    <p>Example build. Interior, ports and support contact are estimated. Mount fit unverified. Check pad placement and the 25 kg limit.</p>
+                    <p>Example build. Interior and ports are estimated.{!pcMount.placement && ' Mount fit unverified. Check pad placement and the 25 kg limit.'}</p>
                   </div> : ([
                     ['width', 'Case width (mm)', pcMountSpec.width],
                     ['height', 'Case height (mm)', pcMountSpec.height],
@@ -961,7 +997,7 @@ export default function App() {
             </dl>
             <p className="secondary">The bracket bends, pad locations, and usable side-rail span are estimated. The front preview keeps the hanger clear of the height controls. The {hangerHeadset.name} headset is modeled from SteelSeries reference images, with estimated dimensions. <a href={hangerSpec.manual} target="_blank" rel="noreferrer">Installation guide</a> · <a href={hangerSpec.product} target="_blank" rel="noreferrer">Product specifications</a> · <a href={hangerHeadset.source} target="_blank" rel="noreferrer">Headset reference</a></p>
           </details>}
-          {pcMount && <details>
+          {pcMount && !pcMount.placement && <details>
             <summary>PC mount dimensions and sources</summary>
             <dl>
               <div><dt>Published nominal mount dimensions</dt><dd>{pcMountSpec.nominal.join(' × ')} mm</dd></div>

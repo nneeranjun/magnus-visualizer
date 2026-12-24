@@ -112,7 +112,7 @@ export function keyboardFootprint(keyboard: KeyboardId) {
 }
 
 export function clampDeviceOffset(deskId: DeskId, keyboard: KeyboardId,
-  offset: DeviceOffset = [0, 0], surface: Partial<Pick<Setup, 'monitors' | 'riser' | 'magpad'>> = {}): DeviceOffset {
+  offset: DeviceOffset = [0, 0], surface: Partial<Pick<Setup, 'monitors' | 'riser' | 'magpad' | 'pcMount'>> = {}): DeviceOffset {
   const { z } = desktopDevicePlacement(deskId, keyboard);
   const point = nearestPosition({ deskId, ...surface }, keyboardFootprint(keyboard), [offset[0], z + offset[1]]);
   return point ? [point[0], point[1] - z] : [0, 0];

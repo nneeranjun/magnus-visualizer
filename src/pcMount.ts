@@ -1,5 +1,6 @@
-import type { DeskId, Finish } from './catalog';
+import { getDesk, type DeskId, type Finish } from './catalog';
 import { deskGeometry, preview } from './geometry';
+import { magpadPreview } from './magpad';
 import type { Point } from './setup';
 
 export const pcMountSpec = {
@@ -52,6 +53,7 @@ export function isCaseModel(value: unknown): value is CaseModel {
 }
 
 export interface PcMount {
+  placement?: 'desktop';
   model?: CaseModel;
   id: typeof pcMountSpec.id;
   leg: 'left' | 'right';
@@ -66,7 +68,7 @@ export const defaultPcMount: PcMount = { id: pcMountSpec.id, leg: 'right', width
 export const casePreviewDepth = { min: 100, max: 1000 } as const;
 
 export function parsePcMount(value: Record<string, unknown>): PcMount {
-  const { id, leg, width, height, depth, caseFinish, model } = value;
+  const { id, leg, placement, width, height, depth, caseFinish, model } = value;
   if (model !== undefined) {
     if (!isCaseModel(model)) throw new Error('Invalid PC case model.');
     const dims = pcCases[model].dimensions;
@@ -79,11 +81,11 @@ export function parsePcMount(value: Record<string, unknown>): PcMount {
   if (caseFinish !== undefined && caseFinish !== 'black' && caseFinish !== 'white') {
     throw new Error('This setup contains an invalid PC case finish.');
   }
-  if (id !== pcMountSpec.id || (leg !== 'left' && leg !== 'right') || !inRange(width, pcMountSpec.width) ||
+  if ((placement !== undefined && placement !== 'desktop') || id !== pcMountSpec.id || (leg !== 'left' && leg !== 'right') || !inRange(width, pcMountSpec.width) ||
     !inRange(height, pcMountSpec.height) || !inRange(depth, casePreviewDepth)) {
     throw new Error('This setup contains invalid PC mount settings.');
   }
-  return { id, leg, width, height, depth, ...(model && { model }), ...(caseFinish && { caseFinish }) };
+  return { id, leg, ...(placement && { placement }), width, height, depth, ...(model && { model }), ...(caseFinish && { caseFinish }) };
 }
 
 interface Part {
@@ -91,6 +93,20 @@ interface Part {
   size: Point;
   at: Point;
   color: string;
+}
+
+// Leave space for rear plugs and the tray slot, even on the shallowest desk.
+export const desktopDepthLimit = (deskId: DeskId) => getDesk(deskId).fixedDepth - 80;
+
+export function pcGeometry(deskId: DeskId, mount: PcMount, hasMat = false) {
+  if (!mount.placement) return pcMountGeometry(deskId, mount);
+  const { width, height, depth } = mount;
+  const side = mount.leg === 'right' ? 1 : -1;
+  const x = side * (getDesk(deskId).width / 2 - 20 - width / 2);
+  const y = height / 2 + (hasMat ? magpadPreview.thickness : 0);
+  const z = deskGeometry(deskId, 0).front - 20 - depth / 2;
+  const tower: Part = { name: 'PC tower', size: [width, height, depth], at: [x, y, z], color: '#262a30' };
+  return { tower, parts: [], marks: [], fasteners: [], support: undefined, minimumHeight: 0 };
 }
 
 export function pcMountGeometry(deskId: DeskId, mount: PcMount) {
