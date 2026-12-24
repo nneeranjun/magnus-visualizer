@@ -17,6 +17,7 @@
   border-left:var(--border);
 }
 .tool-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1; gap:3px }
+.pc-toolbar .tool-strip { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
 .tool-strip button {
   display:flex;
   flex-direction:column;
@@ -77,6 +78,7 @@
     left:clamp(calc(var(--frame-left) + 8px), calc(var(--screen-x, 70%) - var(--popup-width) / 2), calc(100% - var(--popup-width) - var(--right-gap, 10px)));
     top:clamp(var(--popup-clearance, 70px), var(--anchor-y), calc(100% - 72px));
   }
+  .popup-mode .pc-toolbar { --popup-width:min(342px, 100% - var(--frame-left) - 18px) }
   .popup-mode[data-near-view] .monitor-toolbar { --right-gap:146px }
   .popup-mode[data-below] .monitor-toolbar { --anchor-y:calc(var(--screen-bottom) + 16px) }
   .popup-mode:is([data-moving], [data-screen-drag="move"]) .monitor-toolbar {

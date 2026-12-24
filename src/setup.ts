@@ -10,7 +10,7 @@ import { makeLayout, parseMonitorLayout, type MonitorLayout } from './monitors';
 import { riserSpec, type Riser } from './riser';
 import { ethernetSpec, type EthernetExtender } from './ethernet';
 
-import { parsePcMount, type PcMount } from './pcMount';
+import { desktopCenter, desktopSizeProblem, parsePcMount, type PcMount } from './pcMount';
 import { hangerEdges, hangerSpec, type Hanger } from './hanger';
 import type { Casters } from './casters';
 import { availableMagpadDesigns, type Magpad } from './magpad';
@@ -167,6 +167,9 @@ export function parseSetup(value: unknown): Setup {
   if (value.version >= 5 && value.pcMount !== undefined) {
     if (!isRecord(value.pcMount)) throw new Error('This setup contains invalid PC mount settings.');
     pcMount = parsePcMount(value.pcMount);
+    const problem = pcMount.placement && desktopSizeProblem(deskId, pcMount);
+    if (problem) throw new Error(problem);
+    if (pcMount.position) pcMount.position = desktopCenter(deskId, pcMount);
   }
 
   let hanger: Hanger | undefined;

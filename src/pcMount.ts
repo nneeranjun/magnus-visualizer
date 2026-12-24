@@ -1,5 +1,6 @@
-import type { DeskId, Finish } from './catalog';
+import { getDesk, type DeskId, type Finish } from './catalog';
 import { deskGeometry, preview } from './geometry';
+import { magpadPreview } from './magpad';
 import type { Point } from './setup';
 
 export const pcMountSpec = {
@@ -52,6 +53,9 @@ export function isCaseModel(value: unknown): value is CaseModel {
 }
 
 export interface PcMount {
+  placement?: 'desktop';
+  position?: [number, number]; // Case center X/Z on desktop in millimetres.
+  rotation?: 90 | 180 | 270;
   model?: CaseModel;
   id: typeof pcMountSpec.id;
   leg: 'left' | 'right';
@@ -65,8 +69,25 @@ export const defaultPcMount: PcMount = { id: pcMountSpec.id, leg: 'right', width
 // Depth is an input to the preview, independent of Secretlab's published mount limits.
 export const casePreviewDepth = { min: 100, max: 1000 } as const;
 
+export function mountSizeProblem({ width, height, depth }: Pick<PcMount, 'width' | 'height' | 'depth'>) {
+  const { width: w, height: h } = pcMountSpec;
+  if (width < w.min || width > w.max || height < h.min || height > h.max)
+    return 'The mount fits cases ' + w.min + '–' + w.max + ' mm wide and ' + h.min + '–' + h.max + ' mm tall.';
+  if (depth < casePreviewDepth.min || depth > casePreviewDepth.max)
+    return 'The under-desk preview supports depths of ' + casePreviewDepth.min + '–' + casePreviewDepth.max + ' mm.';
+}
+
+export function setPcPlacement(mount: PcMount, placement?: 'desktop'): PcMount {
+  return { ...mount, placement, position: undefined, rotation: undefined };
+}
+
 export function parsePcMount(value: Record<string, unknown>): PcMount {
-  const { id, leg, width, height, depth, caseFinish, model } = value;
+  const { id, leg, placement, position, rotated, width, height, depth, caseFinish, model } = value;
+  // The first desktop preview stored a single quarter turn as a boolean.
+  const rotation = value.rotation === undefined && rotated === true ? 90 : value.rotation;
+  if (rotation !== undefined && rotation !== 90 && rotation !== 180 && rotation !== 270) {
+    throw new Error('Invalid PC rotation.');
+  }
   if (model !== undefined) {
     if (!isCaseModel(model)) throw new Error('Invalid PC case model.');
     const dims = pcCases[model].dimensions;
@@ -74,16 +95,23 @@ export function parsePcMount(value: Record<string, unknown>): PcMount {
       throw new Error('Invalid PC case model dimensions.');
     }
   }
-  const inRange = (n: unknown, { min, max }: { min: number; max: number }): n is number =>
-    typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max;
+  const validSize = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0;
   if (caseFinish !== undefined && caseFinish !== 'black' && caseFinish !== 'white') {
     throw new Error('This setup contains an invalid PC case finish.');
   }
-  if (id !== pcMountSpec.id || (leg !== 'left' && leg !== 'right') || !inRange(width, pcMountSpec.width) ||
-    !inRange(height, pcMountSpec.height) || !inRange(depth, casePreviewDepth)) {
+  if ((placement !== undefined && placement !== 'desktop') || id !== pcMountSpec.id || (leg !== 'left' && leg !== 'right') || !validSize(width) ||
+    !validSize(height) || !validSize(depth) || (!placement && mountSizeProblem({ width, height, depth }))) {
     throw new Error('This setup contains invalid PC mount settings.');
   }
-  return { id, leg, width, height, depth, ...(model && { model }), ...(caseFinish && { caseFinish }) };
+  if ((rotated !== undefined && rotated !== true) ||
+      (position !== undefined && (!Array.isArray(position) || position.length !== 2 ||
+        !position.every(n => typeof n === 'number' && Number.isFinite(n)))) ||
+      (!placement && (position !== undefined || rotation))) {
+    throw new Error('Invalid desktop PC placement.');
+  }
+  return { id, leg, ...(placement && { placement }),
+    ...(position && { position: position as [number, number] }), ...(rotation && { rotation }),
+    width, height, depth, ...(model && { model }), ...(caseFinish && { caseFinish }) };
 }
 
 interface Part {
@@ -91,6 +119,52 @@ interface Part {
   size: Point;
   at: Point;
   color: string;
+}
+
+
+export function desktopFootprint(mount: PcMount) {
+  return mount.rotation === 90 || mount.rotation === 270 ? { width: mount.depth, depth: mount.width } : { width: mount.width, depth: mount.depth };
+}
+
+export function desktopSizeProblem(deskId: DeskId, mount: PcMount) {
+  const desk = getDesk(deskId);
+  const { width, depth } = desktopFootprint(mount);
+  const maxWidth = desk.width;
+  const maxDepth = desk.fixedDepth;
+  if (depth > maxDepth) return 'PC is too deep for this desktop. Allow up to ' + maxDepth + ' mm in this orientation.';
+  if (width > maxWidth) return 'PC is too wide for this desktop. Allow up to ' + maxWidth + ' mm in this orientation.';
+}
+
+export function desktopBounds(deskId: DeskId, mount: PcMount) {
+  const { width, depth } = desktopFootprint(mount);
+  const { split, front } = deskGeometry(deskId, 0);
+  const edge = (getDesk(deskId).width - width) / 2;
+  return { left: -edge, right: edge, rear: split + depth / 2, front: front - depth / 2 };
+}
+
+export function desktopCenter(deskId: DeskId, mount: PcMount, snap = false): [number, number] {
+  const { left, right, rear, front } = desktopBounds(deskId, mount);
+  // Presets leave room for connectors. Manual placement can use the full fixed surface.
+  const [x, z] = mount.position ?? [
+    mount.leg === 'right' ? right - (mount.rotation === 270 ? 60 : 20) : left + (mount.rotation === 90 ? 60 : 20),
+    front - (mount.rotation === 180 ? 60 : 20),
+  ];
+  function align(value: number, min: number, max: number) {
+    const clamped = Math.max(min, Math.min(max, value));
+    const closest = clamped - min < max - clamped ? min : max;
+    return snap && Math.abs(closest - clamped) <= 8 ? closest : clamped;
+  }
+  return [align(x, left, right), align(z, rear, front)];
+}
+
+export function pcGeometry(deskId: DeskId, mount: PcMount, hasMat = false) {
+  if (!mount.placement) return pcMountGeometry(deskId, mount);
+  const { width, depth } = desktopFootprint(mount);
+  const { height } = mount;
+  const [x, z] = desktopCenter(deskId, mount);
+  const y = height / 2 + (hasMat ? magpadPreview.thickness : 0);
+  const tower: Part = { name: 'PC tower', size: [width, height, depth], at: [x, y, z], color: '#262a30' };
+  return { tower, parts: [], marks: [], fasteners: [], support: undefined, minimumHeight: 0 };
 }
 
 export function pcMountGeometry(deskId: DeskId, mount: PcMount) {
