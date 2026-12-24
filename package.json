@@ -9,7 +9,8 @@
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "test:models": "vitest run tests/tabletop tests/desktopDevices tests/exportModel tests/webcams tests/audioAccessories tests/pcMount tests/speaker",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev:import": "vite --config import.vite.ts --mode importer --host 127.0.0.1"
   },
   "engines": {
     "node": ">=22.12"

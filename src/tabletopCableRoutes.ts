@@ -16,7 +16,7 @@ export function tabletopCableRoutes(setup: Setup) {
   return menuKinds.flatMap((kind) => {
     const placement = positions[kind];
     const device = setup[kind];
-    const lead = device && registry[kind].resolve(device.model).lead;
+    const lead = device && !device.asset && registry[kind].resolve(device.model).lead;
     if (!placement || !lead) return [];
     const [cx, cz] = placement.position;
     const port = new Vector3(cx + lead.port.x, placement.y + lead.port.y, cz + lead.port.z);

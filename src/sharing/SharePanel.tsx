@@ -1,3 +1,4 @@
+import { deviceKinds } from '../devices';
 import { useNotice } from '../useNotice';
 import { type RefObject } from 'react';
 import type { Group } from 'three';
@@ -14,6 +15,9 @@ export function SharePanel({ active, modelRef }: Props) {
   return (
     <>
       <p className="secondary">This link includes your current desk and camera position.</p>
+      {deviceKinds.some(kind => active[kind]?.asset) && <p className="secondary">
+        Imported models are stored on this computer. Without this local server, only their dimensions are available.
+      </p>}
       <input aria-label="Setup link" readOnly value={shareURL} onFocus={(e) => e.target.select()} />
       <button
         className="button primary"

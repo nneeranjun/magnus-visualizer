@@ -39,9 +39,12 @@ export const verticalStand = {
 } as const satisfies DeviceSpec & { thicknessLimit: number; seatHeight: number };
 
 export function laptopFootprint(model: DeskLaptopModel): Footprint {
-  const laptop = deskLaptops[model];
+  return standFootprint(deskLaptops[model]);
+}
+
+export function standFootprint(laptop: { width: number; depth: number }): Footprint {
   const halfAcross = verticalStand.depth / 2;
-  const halfAlong = laptop.width / 2;
+  const halfAlong = Math.max(laptop.width, verticalStand.width) / 2;
   const foot = verticalStand.width / 2;
   return {
     left: halfAcross,

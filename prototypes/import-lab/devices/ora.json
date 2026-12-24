@@ -1,0 +1,53 @@
+{
+  "version": 2,
+  "family": "speaker",
+  "name": "Kanto ORA \u00b7 powered speaker",
+  "source": "https://kantoaudio.com/en-us/products/ora",
+  "published": {
+    "width": 100,
+    "height": 175,
+    "depth": 141
+  },
+  "materials": {
+    "dark": ["#202125", 0.66, 0.12, 1],
+    "hole": ["#08090c", 0.66, 0.12, 1],
+    "steel": ["#b2b3b8", 0.36, 0.48, 1],
+    "gold": ["#d4af70", 0.36, 0.12, 1],
+    "face": ["#333438", 0.36, 0.12, 1],
+    "graphite": ["#28292d", 0.36, 0.12, 1],
+    "white": ["#f5f5f7", 0.36, 0.12, 1],
+    "cone": ["#35363b", 0.36, 0.12, 1],
+    "ink": ["#15151a", 0.36, 0.12, 1],
+    "red": ["#cc3a49", 0.36, 0.12, 1]
+  },
+  "definitions": {},
+  "parts": [
+    {"box": [100, 174, 136], "mat": "graphite", "radius": 7, "at": [0, 88, -1.5]},
+    {"cylinder": [7, 1.2], "mat": "ink", "at": [-38, 0.6, -53], "rot": [-90, 0, 0], "repeat": [2, 76, 0, 0, 0, 0, 0]},
+    {"cylinder": [7, 1.2], "mat": "ink", "at": [-38, 0.6, 53], "rot": [-90, 0, 0], "repeat": [2, 76, 0, 0, 0, 0, 0]},
+    {"component": "driver", "args": [42, 0.32], "at": [0, 68, 66.5]},
+    {"component": "waveguide", "args": [30], "at": [0, 137, 66.5]},
+    {"component": "dial", "args": [10.5, 4], "at": [30, 17, 66.5]},
+    {"cylinder": [0.8, 0.4], "mat": "white", "at": [13, 16, 66.7]},
+    {"box": [57, 71, 0.6], "mat": "dark", "radius": 0.25, "at": [0, 59, -69.5]},
+    {"box": [35, 10, 1], "mat": "hole", "at": [0, 148, -69.8]},
+    {"cylinder": [5, 1], "mat": "hole", "at": [-17.5, 148, -69.8], "rot": [0, 180, 0], "repeat": [2, 35, 0, 0, 0, 0, 0]},
+    {"cylinder": [3.2, 1], "mat": "gold", "at": [0, 122, -69.8], "rot": [0, 180, 0]},
+    {"cylinder": [4.8, 1], "mat": "dark", "at": [-34, 163, -69.8], "rot": [0, 180, 0], "repeat": [2, 68, 0, 0, 0, 0, 0]},
+    {"cylinder": [2.2, 0.2], "mat": "hole", "at": [-34, 163, -70.4], "rot": [0, 180, 0], "repeat": [2, 68, 0, 0, 0, 0, 0]},
+    {"cylinder": [4.8, 1], "mat": "dark", "at": [-34, 106, -69.8], "rot": [0, 180, 0], "repeat": [2, 68, 0, 0, 0, 0, 0]},
+    {"cylinder": [2.2, 0.2], "mat": "hole", "at": [-34, 106, -70.4], "rot": [0, 180, 0], "repeat": [2, 68, 0, 0, 0, 0, 0]},
+    {"cylinder": [4.8, 1], "mat": "dark", "at": [-21, 10, -69.8], "rot": [0, 180, 0], "repeat": [2, 42, 0, 0, 0, 0, 0]},
+    {"cylinder": [2.2, 0.2], "mat": "hole", "at": [-21, 10, -70.4], "rot": [0, 180, 0], "repeat": [2, 42, 0, 0, 0, 0, 0]},
+    {"component": "usb_c", "args": [], "at": [-11, 84, -69.77], "rot": [0, 180, 0]},
+    {"cylinder": [5.4, 0.4], "mat": "red", "at": [-11, 68, -69.95], "rot": [0, 180, 0]},
+    {"component": "jack", "args": [3.1], "at": [-11, 68, -69.8], "rot": [0, 180, 0]},
+    {"cylinder": [5.4, 0.4], "mat": "white", "at": [-11, 54, -69.95], "rot": [0, 180, 0]},
+    {"component": "jack", "args": [3.1], "at": [-11, 54, -69.8], "rot": [0, 180, 0]},
+    {"component": "jack", "args": [3.35], "at": [11, 68, -69.8], "rot": [0, 180, 0]},
+    {"component": "jack", "args": [5.3], "at": [-11, 33, -69.8], "rot": [0, 180, 0]},
+    {"box": [10, 11, 1], "mat": "ink", "at": [11, 33, -70]},
+    {"cylinder": [3.6, 0.85], "mat": "hole", "at": [11, 84, -70]},
+    {"label": "Kanto ORA", "mat": "white", "size": [28, 5], "at": [0, 106, -69.91], "rot": [0, 180, 0]}
+  ]
+}

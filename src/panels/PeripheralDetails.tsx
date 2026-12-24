@@ -1,3 +1,4 @@
+import { sizeText } from '../imports/data';
 import { keyboardIds, keyboards, mouseSpec } from '../desktopDevices';
 import { deviceMap, menuKinds, parseDevice, registry, supportsRiser } from '../devices';
 import { verticalStand } from '../devices/laptops';
@@ -40,7 +41,7 @@ export function PeripheralDetails({
       const keyboard = keyboardIds.find((model) => model === value);
       if (keyboard) change({ keyboard, mouse: true });
     } else if (canInstallDevice(setup, id, value)) {
-      change({ [id]: parseDevice(id, { ...device, model: value }) });
+      change({ [id]: parseDevice(id, { ...device, model: value, asset: undefined }) });
     }
   }
 
@@ -57,19 +58,21 @@ export function PeripheralDetails({
         <div className="accessory-detail-options">
           <label className="monitor-field stacked-field">
             <span>{modelLabel}</span>
-            <select value={model} onChange={(event) => choose(event.target.value)}>
+            <select value={device?.asset ? 'imported' : model} onChange={(event) => choose(event.target.value)}>
+              {device?.asset && <option value="imported">{device.asset.name}</option>}
               {Object.entries(options).map(([key, item]) => (
                 <option
                   key={key}
                   value={key}
-                  disabled={id !== 'keyboardMouse' && key !== model && !canInstallDevice(setup, id, key)}
+                  disabled={id !== 'keyboardMouse' && (!!device?.asset || key !== model) && !canInstallDevice(setup, id, key)}
                 >
                   {item.name}
                 </option>
               ))}
             </select>
           </label>
-          {device && family?.finishes && family.finishes.length > 1 && (
+          {device?.asset && <p className="secondary">{sizeText(device.asset)} · Local import · Estimated geometry</p>}
+          {device && !device.asset && family?.finishes && family.finishes.length > 1 && (
             <label className="monitor-field">
               <span>Finish</span>
               <AccessoryFinish
@@ -78,7 +81,7 @@ export function PeripheralDetails({
               />
             </label>
           )}
-          {id === 'laptop' && setup.laptop && <LaptopStandSpecs laptop={setup.laptop} />}
+          {id === 'laptop' && setup.laptop && !setup.laptop.asset && <LaptopStandSpecs laptop={setup.laptop} />}
           {dragHint && <p className="secondary">{dragHint}</p>}
         </div>
       )}
@@ -110,7 +113,7 @@ export function DeviceSources({ setup }: { setup: Setup }) {
   return menuKinds.map((kind) => {
     const device = setup[kind];
     // The stand panel already lists the two separate specifications for this assembly.
-    if (!device || kind === 'laptop') return null;
+    if (!device || device.asset || kind === 'laptop') return null;
     const { spec, lead } = registry[kind].resolve(device.model);
     return (
       <details key={kind}>

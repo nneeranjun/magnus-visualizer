@@ -13,7 +13,8 @@ import {
 } from './surfacePlacement';
 import type { Setup } from './setup';
 import { deviceKinds, deviceMap, registry, supportsRiser, type DeviceKind } from './devices';
-import type { Footprint } from './devices/spec';
+import { standFootprint } from './devices/laptops';
+import { centeredFootprint, type Footprint } from './devices/spec';
 
 export { deviceKinds, parseDevice, type DeviceKind, type TableDevice } from './devices';
 export const tabletop = deviceMap((kind) => registry[kind].models) as {
@@ -47,6 +48,7 @@ function keyboardArea(s: Surface): Rect | undefined {
 
 export function footprint(s: Surface, kind: DeviceKind): Footprint | undefined {
   const device = s[kind];
+  if (device?.asset) return kind === 'laptop' ? standFootprint(device.asset) : centeredFootprint(device.asset);
   return device && registry[kind].resolve(device.model).footprint;
 }
 
@@ -126,7 +128,7 @@ export function devicePositions(s: Surface) {
 // Do not install an item that would disappear or leave a previously fitted device without a home.
 export function canInstallDevice(s: Surface, kind: DeviceKind, model: string = registry[kind].defaultModel) {
   if (!Object.hasOwn(registry[kind].models, model)) return false;
-  const candidate = { ...s, [kind]: { ...s[kind], model } };
+  const candidate = { ...s, [kind]: { ...s[kind], model, asset: undefined } };
   const placed = devicePositions(candidate);
   return deviceKinds.every((key) => !candidate[key] || !!placed[key]);
 }

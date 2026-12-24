@@ -9,5 +9,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "tests", "netlify/functions"]
+  "include": ["src", "tests", "netlify/functions", "import.vite.ts"]
 }

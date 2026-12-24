@@ -1,3 +1,5 @@
+import { ImportedModel } from '../../imports/ImportedModel';
+import type { Asset } from '../../imports/data';
 import { useEffect, useMemo } from 'react';
 import { CatmullRomCurve3, TubeGeometry, Vector3 } from 'three';
 import { Shell, graphite, silver } from '../parts/Primitives';
@@ -47,12 +49,12 @@ function Chassis({ model }: { model: DeskLaptopModel }) {
   </>;
 }
 
-export default function DeskLaptopScene({ model }: { model: DeskLaptopModel }) {
-  const { depth, height } = deskLaptops[model];
+export default function DeskLaptopScene({ model, asset }: { model: DeskLaptopModel; asset?: Asset }) {
+  const { depth, height } = asset ?? deskLaptops[model];
   return <group rotation-y={Math.PI / 2}>
     <StandArches thickness={height} />
     <group name="closed-desk-laptop" position={[0, verticalStand.seatHeight + depth / 2, -height / 2]} rotation-x={Math.PI / 2}>
-      <group rotation-y={Math.PI}><Chassis model={model} /></group>
+      <group rotation-y={Math.PI}>{asset ? <ImportedModel asset={asset} /> : <Chassis model={model} />}</group>
     </group>
   </group>;
 }

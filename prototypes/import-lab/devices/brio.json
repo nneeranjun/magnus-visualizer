@@ -1,0 +1,44 @@
+{
+  "version": 2,
+  "family": "webcam",
+  "name": "Logitech Brio 500 \u00b7 graphite",
+  "source": "https://www.logitech.com/en-us/products/webcams/brio-500-webcam.960-001493.html",
+  "published": {
+    "width": 110,
+    "height": 51.5,
+    "depth": 45
+  },
+  "materials": {
+    "dark": ["#202125", 0.66, 0.12, 1],
+    "hole": ["#08090c", 0.66, 0.12, 1],
+    "steel": ["#b2b3b8", 0.36, 0.48, 1],
+    "optic": ["#494060", 0.36, 0.12, 1],
+    "graphite": ["#505154", 0.36, 0.12, 1],
+    "face": ["#484b53", 0.36, 0.12, 1],
+    "white": ["#f5f5f7", 0.36, 0.12, 1],
+    "ink": ["#15151a", 0.36, 0.12, 1]
+  },
+  "definitions": {},
+  "parts": [
+    {"cylinder": [15.75, 103], "mat": "graphite", "at": [-1, 35.75, 5], "rot": [0, 90, 0]},
+    {"cylinder": [15.48, 2.5], "mat": "face", "at": [-53.75, 35.75, 5], "rot": [0, 90, 0]},
+    {"cylinder": [15.48, 2.5], "mat": "face", "at": [52.25, 35.75, 5], "rot": [0, 90, 0]},
+    {"cylinder": [15.55, 0.5], "mat": "dark", "at": [50.75, 35.75, 5], "rot": [0, 90, 0]},
+    {"cylinder": [15.2, 1.5], "mat": "graphite", "at": [54.25, 35.75, 5], "rot": [0, 90, 0]},
+    {"box": [19, 15, 4.8], "mat": "ink", "radius": 1, "at": [0, 35.75, 18.97]},
+    {"cylinder": [7.5, 4.8], "mat": "ink", "at": [-9.5, 35.75, 18.97], "repeat": [2, 19, 0, 0, 0, 0, 0]},
+    {"component": "lens", "args": [6.3], "at": [0, 35.75, 21.37]},
+    {"box": [6, 1.2, 0.6], "mat": "hole", "radius": 0.29, "at": [-41, 35.75, 20.7]},
+    {"box": [6, 1.2, 0.6], "mat": "hole", "radius": 0.29, "at": [41, 35.75, 20.7]},
+    {"box": [7, 1.2, 0.6], "mat": "white", "radius": 0.29, "at": [27, 35.75, 20.7]},
+    {"label": "logi", "mat": "steel", "size": [10, 5], "at": [-26, 35.75, 20.99]},
+    {"cylinder": [10, 5], "mat": "dark", "at": [0, 19, 4], "rot": [-90, 0, 0]},
+    {"box": [45.8, 5, 33], "mat": "dark", "radius": 2, "at": [0, 15, -6]},
+    {"box": [45.8, 9, 4], "mat": "graphite", "radius": 1.5, "at": [0, 12, 9]},
+    {"cylinder": [4, 44], "mat": "graphite", "at": [0, 12, -18.5], "rot": [0, 90, 0]},
+    {"box": [39, 5, 22], "mat": "dark", "radius": 1.6, "at": [0, 7, -10], "rot": [25, 0, 0]},
+    {"box": [40, 5, 7], "mat": "ink", "radius": 1.6, "at": [0, 2.5, -2]},
+    {"label": "ULTRA", "mat": "face", "size": [6.8, 1.8], "at": [-10.9, 35.75, 21.41]},
+    {"label": "WIDE", "mat": "face", "size": [6.3, 1.8], "at": [10.9, 35.75, 21.41]}
+  ]
+}

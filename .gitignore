@@ -13,3 +13,6 @@ coverage/
 npm-debug.log*
 playwright-report/
 test-results/
+
+# Local import benchmark
+__pycache__/

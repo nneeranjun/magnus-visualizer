@@ -1,3 +1,4 @@
+import { ImportedModel } from './imports/ImportedModel';
 import { createElement } from 'react';
 import { menuKinds, registry, type DeviceKind, type TableDevice } from './devices';
 import { deviceModels } from './devices/models';
@@ -20,7 +21,9 @@ export default function TabletopScene({ setup }: { setup: Setup }) {
     const Model = deviceModels[kind];
     return (
       <group key={kind} name={groupName} position={[x, y, z]} userData={{ dragSection: kind }}>
-        {createElement(Model, { model: device.model, finish })}
+        {device.asset && kind !== 'laptop'
+          ? <ImportedModel asset={device.asset} />
+          : createElement(Model, { model: device.model, finish, asset: device.asset })}
       </group>
     );
   }

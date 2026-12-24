@@ -1,0 +1,8 @@
+{
+  "name": "magnus-import-lab",
+  "private": true,
+  "dependencies": {
+    "playwright": "1.62.1",
+    "esbuild": "0.28.2"
+  }
+}

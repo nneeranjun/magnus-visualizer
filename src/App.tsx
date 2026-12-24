@@ -1,3 +1,5 @@
+import { localImporter } from './imports/data';
+import Importer, { ImportButton } from './imports/Importer';
 import { fitMonitorResize } from './monitorResize';
 import { ProductCard } from './panels/ProductCard';
 import { RequestDevice } from './requests/DeviceRequest';
@@ -527,6 +529,7 @@ export default function App() {
   return (
     <>
 
+      {localImporter && <Importer onAdd={open} />}
       <header className="bar">
         <h1>MAGNUS <span>Studio</span></h1>
         <button aria-label="My setups" onClick={()=>open(togglePanel(panel, 'library', sidebarCollapsed))}>My Setup <ChevronDown size={16}/></button>
@@ -626,6 +629,7 @@ export default function App() {
               </div>}
               </div>}
             </div>
+            {localImporter && panel==='peripherals' && <ImportButton/>}
             {(panel==='accessories'||panel==='lighting'||panel==='peripherals') &&
               <div className="products">
                 {accessories.filter(item => categories[item.id] === panel).map(item =>
@@ -808,6 +812,7 @@ export default function App() {
                   </select>
                 </label>}
               </div>
+            {localImporter && isDeviceKind(selectedAccessory) && <ImportButton picker/>}
             {acceptsRequests(selectedAccessory) && <RequestDevice category={selectedAccessory} />}
             {panel === 'cables' && <CablesPanel active={active} change={change} showView={showView} setIsolate={setIsolate} />}
 

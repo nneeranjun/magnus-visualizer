@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "name": "Fractal Design North · Charcoal Black TG Dark",
+  "source": "https://assets.fractal-design.com/files/uxzbxy2o/production/23a01a08f4b1cecd7b3efda20f85d8dcee09d891.pdf",
+  "published": {
+    "width": 215,
+    "height": 469,
+    "depth": 447,
+    "bodyHeight": 450,
+    "bodyDepth": 433.5,
+    "glass": 3,
+    "slots": 7,
+    "frontFans": 2,
+    "fanDiameter": 140,
+    "usbA": 2,
+    "usbC": 1,
+    "audio": 2
+  },
+  "estimated": {
+    "slats": 10,
+    "slatWidth": 11,
+    "slatDepth": 12,
+    "frontInset": 12,
+    "sideStrip": 82,
+    "glassTrim": 11,
+    "footDiameter": 32,
+    "footInset": 32,
+    "shroudHeight": 94,
+    "powerDiameter": 18,
+    "fanTop": 48,
+    "paint": "#333438",
+    "frame": "#19191b",
+    "accent": "#bc925b",
+    "wood": "#996544",
+    "tint": "#49515b",
+    "opacity": 0.20
+  }
+}

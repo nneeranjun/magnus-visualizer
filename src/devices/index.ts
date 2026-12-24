@@ -1,3 +1,4 @@
+import { parseAsset, type Asset } from '../imports/data';
 import type { Finish } from '../catalog';
 import type { DeviceOffset } from '../desktopDevices';
 import { registry } from './registry';
@@ -8,6 +9,7 @@ type ModelIds = { [K in DeviceKind]: keyof (typeof registry)[K]['models'] & stri
 export type DeviceModel<K extends DeviceKind> = ModelIds[K];
 export type TableDevice<K extends DeviceKind> = {
   model: DeviceModel<K>;
+  asset?: Asset;
   position?: DeviceOffset;
   surface?: 'riser';
   finish?: Finish;
@@ -36,7 +38,7 @@ export function supportsRiser(kind: DeviceKind) {
 }
 
 export function hasDeviceLead(setup: DeviceState) {
-  return deviceKinds.some((kind) => setup[kind] && registry[kind].rearLead);
+  return deviceKinds.some((kind) => setup[kind] && !setup[kind].asset && registry[kind].rearLead);
 }
 
 function validOffset(value: unknown): value is DeviceOffset {
@@ -46,7 +48,7 @@ function validOffset(value: unknown): value is DeviceOffset {
 export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): TableDevice<K> | undefined {
   if (input === undefined) return;
   if (!isDeviceKind(kind) || !input || typeof input !== 'object') throw new Error('Invalid desktop device.');
-  const { model, position, surface, finish, vertical } = input as Record<string, unknown>;
+  const { model, position, surface, finish, vertical, asset } = input as Record<string, unknown>;
   const family = registry[kind];
   // Earlier laptop links could specify a vertical mode. The stand is now the only mode.
   if (
@@ -61,6 +63,7 @@ export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): Tabl
   }
   return {
     model: model as DeviceModel<K>,
+    ...(asset !== undefined && { asset: parseAsset(asset, kind) }),
     ...(position && { position }),
     ...(surface === 'riser' && { surface }),
     ...(finish && { finish }),
