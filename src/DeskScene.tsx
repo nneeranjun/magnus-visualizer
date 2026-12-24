@@ -32,7 +32,7 @@ import type { Contact } from './contact';
 import { riserGeometry, riserSpec, type Riser } from './riser';
 import { ethernetDrawing, ethernetGeometry, ethernetSpec, type EthernetExtender } from './ethernet';
 
-import { pcMountGeometry } from './pcMount';
+import { pcGeometry } from './pcMount';
 
 import { productNames, type Target } from './studio';
 
@@ -293,7 +293,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             <Box size={[56, 16, 102]} at={[0, tray.floor + 8, tray.back + desk.tray.depth / 2]} color={colors.frame} />}
           {!isolate && setup.hanger && <HangerScene deskId={setup.deskId} hanger={setup.hanger} finish={setup.finish}
             highlighted={hover?.section === 'hanger'} />}
-          {!isolate && setup.pcMount && <PcMountScene deskId={setup.deskId} mount={setup.pcMount} finish={setup.pcMount.caseFinish ?? setup.finish} />}
+          {!isolate && setup.pcMount && <PcMountScene hasMat={!!setup.magpad} deskId={setup.deskId} mount={setup.pcMount} finish={setup.pcMount.caseFinish ?? setup.finish} />}
           {!isolate && setup.riser && <DeskRiser deskId={setup.deskId} riser={setup.riser} deskFinish={setup.finish}
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
@@ -323,10 +323,11 @@ const caseColors = {
   white: { grille: '#595d5e', vent: finishes.white.cover },
 };
 
-function PcMountScene({ deskId, mount, finish }: {
+function PcMountScene({ deskId, mount, finish, hasMat }: {
+  hasMat: boolean;
   deskId: Setup['deskId']; mount: NonNullable<Setup['pcMount']>; finish: Setup['finish'];
 }) {
-  const { parts, tower, fasteners, marks } = useMemo(() => pcMountGeometry(deskId, mount), [deskId, mount]);
+  const { parts, tower, fasteners, marks } = useMemo(() => pcGeometry(deskId, mount, hasMat), [deskId, mount, hasMat]);
   const [x, y, z] = tower.at;
   const { width, height, depth } = mount;
   const front = z + depth / 2;

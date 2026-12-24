@@ -63,7 +63,7 @@ export const tabletop = {
 
 export type DeviceKind = keyof typeof tabletop;
 export type TableDevice<K extends DeviceKind> = { model: keyof (typeof tabletop)[K]; position?: DeviceOffset; surface?: 'riser' };
-type Surface = Pick<Setup, DeviceKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset' | 'monitors' | 'magpad' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
+type Surface = Pick<Setup, DeviceKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset' | 'pcMount' | 'monitors' | 'magpad' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
 
 export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): TableDevice<K> | undefined {
   if (input === undefined) return;

@@ -1,6 +1,7 @@
 import { getDesk, type DeskId } from './catalog';
 import { deskGeometry, trayGeometry } from './geometry';
 import { clampGeometry, screenRig } from './monitors';
+import { pcGeometry } from './pcMount';
 import { riserPlacement, riserSpec } from './riser';
 import type { Point, Setup } from './setup';
 
@@ -91,11 +92,18 @@ export function boomPoints({ yaw, lower, upper, fold = 0, micTilt = -10 }: BoomP
   return { base, elbow, hinge, tip, head, wrist, roll: Math.PI * fold, pitch: micTilt * radians * fold };
 }
 
-type SpeakerSetup = Pick<Setup, 'deskId' | 'monitors' | 'riser'>;
+type SpeakerSetup = Pick<Setup, 'deskId' | 'monitors' | 'riser' | 'pcMount'>;
 
-function rearObstacles({ deskId, monitors, riser }: SpeakerSetup) {
+function rearObstacles({ deskId, monitors, riser, pcMount }: SpeakerSetup) {
   const hingeX = trayGeometry(deskId).length / 2 - 37;
   const occupied = [-hingeX, hingeX].map((x) => ({ x, half: 20 }));
+  if (pcMount?.placement === 'desktop') {
+    const { tower } = pcGeometry(deskId, pcMount);
+    // A shallow case can sit entirely in front of the speaker platforms.
+    if (tower.at[2] - pcMount.depth / 2 < deskGeometry(deskId, 0).split + 155) {
+      occupied.push({ x: tower.at[0], half: pcMount.width / 2 + 48 });
+    }
+  }
   if (monitors.mountSurface !== 'riser') {
     const keys = new Set<number>();
     monitors.screens.forEach((_, index) => {

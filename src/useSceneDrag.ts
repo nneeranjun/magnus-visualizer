@@ -201,7 +201,7 @@ export function useSceneDrag(
       };
       const atDeskTop = new Vector3(0, mm(height + casterRise(casters)), 0);
       const initial = { monitors: layout, cover, height, riser, hanger, hub, audioInterface, laptop, deviceOffset, boomX, boomPose, speakerAim, speakerPositions, ergoArchHeight };
-      const collisionModel = (current: Adjustment) => ({ ...current, deskId, ethernet, pcMount, casters, boomArm, micModel, speakerModel, speakerStands });
+      const collisionModel = (current: Adjustment) => ({ ...current, deskId, ethernet, pcMount, magpad, casters, boomArm, micModel, speakerModel, speakerStands });
       const adjust = makeAdjustment();
       drag = { pointer: event.pointerId, start: [event.clientX, event.clientY], index, section, adjust, update: initial, swivel: forcedSwivel, moved: false };
       if (section === 'screen' && event.pointerType === 'touch') {
@@ -231,7 +231,7 @@ export function useSceneDrag(
           };
         }
         if (section === 'speaker-slide') {
-          const mount = speakerMounts({ deskId, monitors: layout, riser, speakerPositions })[index];
+          const mount = speakerMounts({ deskId, pcMount, monitors: layout, riser, speakerPositions })[index];
           if (!mount) return (current) => ({ update: current });
           const project = (value: number) => pixel(hit.clone().add(new Vector3(mm(value - mount.x), 0, 0)));
           const start = project(mount.x);
@@ -256,7 +256,7 @@ export function useSceneDrag(
         }
         if (section === 'boom-clamp' || section === 'boom-mic') {
           if (!boomArm) return (current) => ({ update: current });
-          const slots = boomArm === 'rear' ? boomRearSlots({ deskId, monitors: layout, riser, speakerStands, speakerPositions }) : [];
+          const slots = boomArm === 'rear' ? boomRearSlots({ deskId, pcMount, monitors: layout, riser, speakerStands, speakerPositions }) : [];
           const rearX = nearestRearSlot(slots, boomX ?? 0);
           if (section === 'boom-clamp') {
             if (rearX === undefined) return (current) => ({ update: current });
@@ -314,7 +314,7 @@ export function useSceneDrag(
           };
         }
         if (section === 'desktop-devices' || section === 'hub' || section === 'audioInterface' || section === 'laptop') {
-          const surface = { deskId, monitors: layout, magpad, keyboard, hub, audioInterface, laptop, deviceOffset, riser,
+          const surface = { deskId, pcMount, monitors: layout, magpad, keyboard, hub, audioInterface, laptop, deviceOffset, riser,
             speakerStands, speakerModel, speakerAim, speakerPositions };
           const placed = section === 'desktop-devices' ? undefined : devicePositions(surface)[section];
           const origin = section === 'desktop-devices'

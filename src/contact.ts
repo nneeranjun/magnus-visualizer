@@ -9,13 +9,13 @@ import { coverGeometry, coverRotation, deskGeometry, legGeometry, preview, trayG
 import { armPoints, mountSpecs, offersDualMount, clampKey, clampGeometry, clampPosition, curveDepth, headOffset, headSwivel, poses, screenRig, tiltRange, screenSize, type MonitorLayout, type Pose } from './monitors';
 import { riserGeometry, riserPlacement, type Riser } from './riser';
 import { ethernetGeometry } from './ethernet';
-import { pcMountGeometry } from './pcMount';
+import { pcGeometry } from './pcMount';
 import { hangerBodies, hangerHeadsetBodies, hangerPlacement, type Hanger } from './hanger';
 import { casterRise } from './casters';
 import { laptopHinge, laptopParts, laptopPreview } from './laptop';
 import type { Point, Setup } from './setup';
 
-type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
+type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'magpad' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
 type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'head' | 'clamp' | 'accessory';
 type Axes = [Vector3, Vector3, Vector3];
 
@@ -301,7 +301,7 @@ function boomBodies(model: Model) {
   return bodies;
 }
 
-type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
+type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'pcMount' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
 
 function speakerBodies(model: SpeakerGeometry) {
   if (!model.speakerStands) return [];
@@ -345,8 +345,8 @@ export function contacts(model: Model) {
   const moving = displayBodies(model);
   if (!moving.length && !model.riser && !model.pcMount && !model.hanger && !model.boomArm) return [];
   const fixed = deskBodies(model);
-  const pc = model.pcMount && pcMountGeometry(model.deskId, model.pcMount);
-  const pcBodies = pc ? [pc.tower, pc.support].map(({ name, size, at }) =>
+  const pc = model.pcMount && pcGeometry(model.deskId, model.pcMount, !!model.magpad);
+  const pcBodies = pc ? (pc.support ? [pc.tower, pc.support] : [pc.tower]).map(({ name, size, at }) =>
     box(name, 'accessory', size, new Vector3(...at))) : [];
   const riser = model.riser ? riserGeometry(model.deskId, model.riser.x).collisions.map(({ size, at }) =>
     box('desk riser', 'accessory', size, new Vector3(...at))) : [];
@@ -373,7 +373,13 @@ export function contacts(model: Model) {
     }
     fixed.push(...mountedParts);
   }
-  fixed.push(...pcBodies, ...speakerBodies(model));
+  const speakers = speakerBodies(model);
+  if (pc && model.pcMount?.placement === 'desktop') {
+    const tower = pcBodies[0];
+    for (const b of [...riser, ...speakers]) record(tower.name, b.name, overlap(tower, b));
+    if (model.speakerStands && !speakers.length) record(tower.name, 'speaker stands', 1);
+  }
+  fixed.push(...pcBodies, ...speakers);
   for (const [index, a] of moving.entries()) {
     if (a.kind !== 'clamp') record(a.name, 'floor', a.bounds.y - a.center.y - floorDepth);
     for (const b of fixed) if (checks(a, b)) record(a.name, b.name, overlap(a, b));
@@ -394,6 +400,7 @@ export function contacts(model: Model) {
   if (model.boomArm) {
     const obstacles = [...fixed, ...riser, ...moving];
     const boom = boomBodies(model);
+    if (model.pcMount?.placement && !boom.length) record('PC tower', 'rear boom clamp', 1);
     // A saved pose can put the capsule below the desktop with only the yoke
     // intersecting it. Measure upward clearance for the entire assembly.
     const micBottom = Math.min(...boom.filter(part => part.name === 'microphone')
@@ -711,6 +718,10 @@ export function guardSpeakerSlide(model: Model, index: number, requested: number
   if (model.riser) {
     obstacles.push(...riserGeometry(model.deskId, model.riser.x).collisions.map(({ size, at }) =>
       box('desk riser', 'accessory', size, new Vector3(...at))));
+  }
+  if (model.pcMount?.placement === 'desktop') {
+    const { tower } = pcGeometry(model.deskId, model.pcMount, !!model.magpad);
+    obstacles.push(box(tower.name, 'accessory', tower.size, new Vector3(...tower.at)));
   }
   const bodies = speakerBodies(model);
   const moving = bodies.slice(index * 3, index * 3 + 3);
