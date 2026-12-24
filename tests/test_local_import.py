@@ -2,14 +2,25 @@ from pathlib import Path
 import sys
 import unittest
 import tempfile
-import json
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "prototypes/import-lab"))
-from local_import import dimensions, extract, public_ip, fetch, lookup, verified_listing
+from local_import import dimensions, extract, public_ip, fetch, lookup
+
+
+from url_import import codex_command
 
 
 class LocalListingTests(unittest.TestCase):
+    def test_windows_cli(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            cli = root / "node_modules/@openai/codex/bin/codex.js"
+            cli.parent.mkdir(parents=True)
+            cli.touch()
+            with patch("url_import.shutil.which", return_value=str(root / "codex.cmd")):
+                self.assertEqual(codex_command(), ["node", str(cli)])
+
     def test_amazon_challenge_never_reaches_model(self):
         with tempfile.TemporaryDirectory() as d:
             out = Path(d)
@@ -22,36 +33,12 @@ class LocalListingTests(unittest.TestCase):
                     url,
                 ),
             ), patch("local_import.infer") as infer:
-                lookup(out)
+                with self.assertRaisesRegex(ValueError, "Amazon listing unavailable"):
+                    lookup(out)
                 infer.assert_not_called()
                 self.assertEqual(
-                    (out / "stage").read_text(), "Amazon verification required"
+                    (out / "stage").read_text(), "Amazon listing unavailable"
                 )
-
-    def test_verified_product_only(self):
-        with tempfile.TemporaryDirectory() as d:
-            out = Path(d)
-            url = "https://www.amazon.com/dp/B012345678"
-            (out / "listing.json").write_text(
-                json.dumps(
-                    dict(
-                        title="USB Audio Interface",
-                        facts=["Product Dimensions 5″ x 4″ x 2″"],
-                        images=["https://m.media-amazon.com/images/I/example.jpg"],
-                    )
-                )
-            )
-            with patch("local_import.subprocess.run"):
-                data, images = extract(verified_listing(out, url), url)
-            self.assertEqual(data["title"], "USB Audio Interface")
-            self.assertEqual(len(images), 1)
-            self.assertEqual(
-                dimensions(
-                    dict(quote=['5" x 4" x 2"'], axes=["width", "depth", "height"]),
-                    data["specs"],
-                )["width"],
-                127,
-            )
 
     def test_retailer(self):
         data, images = extract(

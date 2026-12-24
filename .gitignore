@@ -16,3 +16,6 @@ test-results/
 
 # Local import benchmark
 __pycache__/
+
+# Windows importer virtual environment
+.venv/

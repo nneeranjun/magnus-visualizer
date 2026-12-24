@@ -1,0 +1,327 @@
+[
+  {
+    "input": "https://www.tp-link.com/us/home-networking/5-port-switch/tl-sg105/",
+    "product": {
+      "version": 2,
+      "name": "TP-Link TL-SG105",
+      "source": "https://www.tp-link.com/us/business-networking/soho-switch-unmanaged/tl-sg105/",
+      "published": {
+        "width": 100,
+        "height": 25,
+        "depth": 98
+      }
+    },
+    "images": 3,
+    "attempts": [
+      "1",
+      "3",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [2.3, 6.7, 0.05] radius 1.1 exceeds 0.025, [3.2, 7.6, 0.12] radius 1.5 exceeds 0.06",
+      "page.evaluate: Error: Export dimensions changed"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        100,
+        25,
+        98.00000000074508
+      ],
+      "triangles": 6294,
+      "bytes": 510732
+    },
+    "drawing_hash": "4403cb3e3e72ab390d2028cbc6a5109f086bad9f1054bb07168b5d0f72ab7cf4"
+  },
+  {
+    "input": "https://us.focusrite.com/products/scarlett-solo",
+    "product": {
+      "version": 2,
+      "name": "Focusrite Scarlett Solo 4th Generation",
+      "source": "https://us.focusrite.com/products/scarlett-solo",
+      "published": {
+        "width": 143,
+        "height": 46.5,
+        "depth": 96
+      },
+      "family": "audio"
+    },
+    "images": 4,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [6.8, 2.8, 0.4] radius 0.4 exceeds 0.2, [8.2, 4.2, 0.35] radius 0.9 exceeds 0.175, [138.7, 39.5, 0.5] radius 3.3 exceeds 0.25, [138.7, 39.5, 0.5] radius 3.3 exceeds 0.25, [140.6, 41.6, 0.6] radius 4.2 exceeds 0.3"
+    ],
+    "accepted": "2",
+    "metrics": {
+      "size": [
+        143.00000000000003,
+        46.5,
+        96.00000000298024
+      ],
+      "triangles": 7366,
+      "bytes": 550232
+    },
+    "drawing_hash": "ce7d7e08fee56ebdf568ae2c1fcb7120108f021ed937ca45cb65dd0403f242ca"
+  },
+  {
+    "input": "https://www.8bitdo.com/ultimate-2c-wireless-controller/",
+    "product": {
+      "version": 2,
+      "name": "8BitDo Ultimate 2C Wireless Controller — Transparent Black Edition",
+      "source": "https://www.8bitdo.com/ultimate-2c-wireless-controller/",
+      "published": {
+        "width": 147,
+        "height": 61.4,
+        "depth": 103
+      }
+    },
+    "images": 2,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [11, 5, 0.3] radius 2.2 exceeds 0.15, [2.7, 0.15, 2.7] radius 0.5 exceeds 0.075, [6.6, 0.5, 6.8] radius 0.5 exceeds 0.25, [6.6, 0.5, 6.8] radius 0.5 exceeds 0.25, [6.8, 0.5, 6.6] radius 0.5 exceeds 0.25, [6.8, 0.5, 6.6] radius 0.5 exceeds 0.25"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        147,
+        61.40000009536743,
+        103.00000000149012
+      ],
+      "triangles": 46844,
+      "bytes": 3245348
+    },
+    "drawing_hash": "1cc43dfcc876802ba884465712c58893aade1a2742d6e9086b7be412514911d7"
+  },
+  {
+    "input": "https://www.satechi.net/products/usb-c-multiport-adapter-8k-with-ethernet-v3",
+    "product": {
+      "version": 2,
+      "name": "Satechi USB-C Multiport Adapter 8K with Ethernet V3",
+      "source": "https://satechi.com/products/usb-c-multiport-adapter-8k-with-ethernet-v3",
+      "published": {
+        "width": 114.44,
+        "height": 15.96,
+        "depth": 54.12
+      },
+      "family": "hub"
+    },
+    "images": 4,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [11.2, 1.65, 0.17] radius 0.4 exceeds 0.085, [12.1, 2.5, 0.14] radius 0.6 exceeds 0.07, [24.4, 1.95, 0.17] radius 0.45 exceeds 0.085, [25.4, 2.8, 0.14] radius 0.7 exceeds 0.07, [39.6, 12.6, 0.12] radius 6.3 exceeds 0.06"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        114.44000244140628,
+        15.960000038146974,
+        54.119998931884794
+      ],
+      "triangles": 3060,
+      "bytes": 302700
+    },
+    "drawing_hash": "5ac3a2c2565ea2466cce414abba597ee0c7ed9ba5ab44b890bb21df600e6f63d"
+  },
+  {
+    "input": "https://www.fractal-design.com/products/cases/terra/terra/graphite/",
+    "product": {
+      "version": 2,
+      "name": "Fractal Design Terra Graphite",
+      "source": "https://www.fractal-design.com/products/cases/terra-series/terra/terra-graphite/",
+      "published": {
+        "width": 153,
+        "height": 218,
+        "depth": 343
+      }
+    },
+    "images": 4,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "page.evaluate: Error: Invalid drawing: part list"
+    ],
+    "accepted": "2",
+    "metrics": {
+      "size": [
+        153.00000000000009,
+        218,
+        343.0000000119209
+      ],
+      "triangles": 28522,
+      "bytes": 2564912
+    },
+    "drawing_hash": "997e6b4b7124a43e0ea9e30f976f33c2779e37d7eab9e1d0ec8f420ca4dec936"
+  },
+  {
+    "input": "https://novationmusic.com/products/launchpad-mini",
+    "product": {
+      "version": 2,
+      "name": "Novation Launchpad Mini",
+      "source": "https://novationmusic.com/products/launchpad-mini",
+      "published": {
+        "width": 180,
+        "height": 14.2,
+        "depth": 180
+      }
+    },
+    "images": 4,
+    "attempts": [
+      "1"
+    ],
+    "initial_errors": [],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        180,
+        14.200000006332996,
+        180.0000000014901
+      ],
+      "triangles": 51114,
+      "bytes": 5046296
+    },
+    "drawing_hash": "27fb549ba904bdcd9081897d553ae39648b50df2ee42bccee99a4a25d8dd8f8f"
+  },
+  {
+    "input": "https://www.genelec.com/8010a",
+    "product": {
+      "version": 2,
+      "name": "Genelec 8010A Studio Monitor (Black)",
+      "source": "https://www.genelec.com/8010a",
+      "published": {
+        "width": 121,
+        "height": 181,
+        "depth": 115
+      }
+    },
+    "images": 4,
+    "attempts": [
+      "1",
+      "3",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [23, 13, 1] radius 2 exceeds 0.5, [79, 37, 1] radius 3 exceeds 0.5, [85, 43, 2] radius 5 exceeds 1.0, [8.5, 8.5, 1.5] radius 1.5 exceeds 0.75, [12, 12, 2] radius 2 exceeds 1.0, [33, 12, 2] radius 2 exceeds 1.0, [57, 29, 2] radius 5 exceeds 1.0, [50, 27, 1] radius 10 exceeds 0.5",
+      "page.evaluate: Error: Component requires a family: xlr"
+    ],
+    "accepted": "3",
+    "metrics": {
+      "size": [
+        121,
+        181,
+        115.00000009536744
+      ],
+      "triangles": 14920,
+      "bytes": 982480
+    },
+    "drawing_hash": "b4cad966afdb52b24c4bc17cc235967fde151d0398ac2227234c3ca090ead6ea"
+  },
+  {
+    "input": "https://www.gl-inet.com/products/gl-mt3000/",
+    "product": {
+      "version": 2,
+      "name": "GL.iNet Beryl AX (GL-MT3000)",
+      "source": "https://www.gl-inet.com/products/gl-mt3000/",
+      "published": {
+        "width": 120,
+        "height": 34,
+        "depth": 83
+      }
+    },
+    "images": 5,
+    "attempts": [
+      "1",
+      "3",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [15.4, 9.4, 0.5] radius 0.35 exceeds 0.25",
+      "page.evaluate: Error: Invalid drawing: envelope or origin. Expected min/max in mm -60, 0, -41.5, 60, 34, 41.5; measured -60.120, 0.000, -41.500, 60.120, 34.000, 41.500"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        120,
+        33.99999997615814,
+        83
+      ],
+      "triangles": 29648,
+      "bytes": 2871160
+    },
+    "drawing_hash": "42cc6b9a12868c900e454690eee1b6cbf51c5454dc64ad7051f2d1aab7451585"
+  },
+  {
+    "input": "https://www.qnap.com/en/product/ts-233/specs/hardware",
+    "product": {
+      "version": 2,
+      "name": "QNAP TS-233",
+      "source": "https://www.qnap.com/en/product/ts-233/specs/hardware",
+      "published": {
+        "width": 91.7,
+        "height": 186,
+        "depth": 157.6
+      }
+    },
+    "images": 4,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [2.5, 3.8, 0.12] radius 0.4 exceeds 0.06, [2.6, 3.7, 0.22] radius 0.5 exceeds 0.11"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        91.70000000074508,
+        186,
+        157.60000610351562
+      ],
+      "triangles": 12038,
+      "bytes": 957860
+    },
+    "drawing_hash": "963be320cccbeedef3f052a5fceb3b733e55ad72dfd5ce50291d20b2b8ecd6c5"
+  },
+  {
+    "input": "https://www.loupedeck.com/products/loupedeck-live/",
+    "product": {
+      "version": 2,
+      "name": "Loupedeck Live (standard black)",
+      "source": "https://loupedeck.com/products/loupedeck-live/",
+      "published": {
+        "width": 150,
+        "height": 30,
+        "depth": 110
+      }
+    },
+    "images": 2,
+    "attempts": [
+      "1",
+      "2"
+    ],
+    "initial_errors": [
+      "Check ALL box radii. [14.8, 14.2, 0.16] radius 1.4 exceeds 0.08, [16, 15.4, 0.55] radius 1.6 exceeds 0.275"
+    ],
+    "accepted": "review",
+    "metrics": {
+      "size": [
+        150.00000000149012,
+        30.000000000000007,
+        110
+      ],
+      "triangles": 21478,
+      "bytes": 1284312
+    },
+    "drawing_hash": "086b46e42d577e1b1c59b6a2e6c8051a806736dcc601ddeb4590ded508ab4607"
+  }
+]

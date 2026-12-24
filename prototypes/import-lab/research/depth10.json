@@ -1,0 +1,534 @@
+[
+  {
+    "name": "TP-Link TL-SG105",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "B preserves the approximately 100:98:25 body proportions and includes five ports, power indicator, rear lock slot, loop switch, power socket and side vents. A omits or obscures several of these features. B is closer overall, but its sharp casing edges, dark port surrounds and flat finish differ visibly from the manufacturer photos.",
+      "fixes": [
+        "Soften casing corners and panel edges to match the folded metal enclosure.",
+        "Brighten the port surrounds to silver and reduce the heavy black outer border.",
+        "Add subtle metallic grain and a lighter blue-gray finish.",
+        "Refine the rear power socket with a visible center pin and clearer switch depth.",
+        "Replace smeared front lettering with legible text and remove stray marks along panel edges."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        100.00000000000001,
+        25.00000002384186,
+        97.99999999910594
+      ],
+      "triangles": 29478,
+      "bytes": 651120
+    },
+    "source": "https://www.tp-link.com/us/business-networking/soho-switch-unmanaged/tl-sg105/",
+    "selected": "revision2",
+    "attempts": 1,
+    "curves": [
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Improved · Ports and vents",
+    "detail": "The rear lock slot and power socket now show up alongside the switch. The five front sockets have more distinct rims, and the side perforations read clearly.",
+    "limit": "The dark finish and socket surrounds still lack the lighter metallic contrast in the photos."
+  },
+  {
+    "name": "Focusrite Scarlett Solo 4th Generation",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 4,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the reference feet, projecting knobs, charcoal panels and recessed rear connector. B has an implausible continuous-looking foot strip in front and rear views and shallower controls. Both preserve the main control counts and placement; neither shows a clear dimensional contradiction given projection and protruding parts.",
+      "fixes": [
+        "Make the gain and headphone knob position markers clearly visible.",
+        "Refine the rear XLR socket with its keyed surround and recessed contact openings.",
+        "Match the reference logo typography and improve small-label legibility.",
+        "Add finer metallic texture and edge highlights to the red enclosure and knob surfaces."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        143.00000000000003,
+        46.5,
+        96.0400000961125
+      ],
+      "triangles": 26062,
+      "bytes": 781016
+    },
+    "source": "https://us.focusrite.com/products/scarlett-solo",
+    "selected": "revision1",
+    "attempts": 2,
+    "curves": [
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep"
+    ],
+    "verdict": "Mixed · Knobs and jacks",
+    "detail": "The large volume knob projects farther from the panel, and the rear XLR socket has a better defined rim. The earlier gain knobs stand out more from the front.",
+    "limit": "The casing is darker than the reference. The knob faces, tick marks and small controls lose contrast head-on."
+  },
+  {
+    "name": "8BitDo Ultimate 2C Wireless Controller — Transparent Black Edition",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 3,
+        "controls": 4,
+        "materials": 2,
+        "details": 3,
+        "physical": 3
+      },
+      "blocking": [],
+      "reason": "A better matches the reference shoulder and trigger separation, stick construction, and overall assembly. Its grips are too bulbous and its central body too slab-like. B improves the D-pad shape but merges and obscures shoulder controls and has implausibly stacked stick bases. A preserves the visible control count and approximate placement, but lacks the reference's translucent shell and surface texture. Unscaled views cannot verify the published dimensions or assumed axes.",
+      "fixes": [
+        "Slim and taper the grips, removing the circular end-cap appearance.",
+        "Blend the central body's projecting front ledge into the shell contour.",
+        "Replace the circular D-pad backing with the reference's recessed cross-shaped assembly.",
+        "Add subtle shell translucency, visible internal structure, and fine grip texture.",
+        "Refine shoulder and trigger profiles to match the reference's curved, integrated shapes."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        147,
+        61.39999771118165,
+        102.9999961860478
+      ],
+      "triangles": 61586,
+      "bytes": 3378152
+    },
+    "source": "https://www.8bitdo.com/ultimate-2c-wireless-controller/",
+    "selected": "revision2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "blend",
+      "pockets",
+      "loft",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "loft",
+      "loft"
+    ],
+    "verdict": "Mixed · Smoother grips",
+    "detail": "The grips flow into the controller body more naturally. The sticks sit lower and the buttons are better integrated into the top.",
+    "limit": "The grips are still too bulbous and the lower controls lack contrast. The reference includes a small multi-view image, which limits close inspection."
+  },
+  {
+    "name": "Satechi USB-C Multiport Adapter 8K with Ethernet V3 — Space Gray (ST-P8KEM)",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 3,
+        "materials": 3,
+        "details": 2,
+        "physical": 2
+      },
+      "blocking": [
+        "The fixed braided host cable is missing; the circular end opening is not a substitute for this integral component."
+      ],
+      "reason": "A preserves the reference's rounded body contour and has substantially more plausible recessed HDMI and USB-C sockets. B has visibly fragmented port geometry and radial artifacts on its end cap. A's body proportions are consistent with the supplied body-only dimensions, but its finish is too dark, labels are absent, and the fixed cable is missing. Neither candidate shows the opposite end clearly enough to verify Ethernet and charging ports.",
+      "fixes": [
+        "Add the integral braided USB-C cable with strain relief and metal connector housing.",
+        "Lighten the enclosure to the reference Space Gray metallic finish.",
+        "Add the visible port labels and speed markings.",
+        "Verify and reproduce the Ethernet socket and charging USB-C port on the opposite end."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        114.44000244140628,
+        15.960000038146974,
+        54.119998931884794
+      ],
+      "triangles": 18020,
+      "bytes": 677164
+    },
+    "source": "https://satechi.com/products/usb-c-multiport-adapter-8k-with-ethernet-v3",
+    "selected": "revision2",
+    "attempts": 2,
+    "curves": [
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Mixed · Port definition",
+    "detail": "HDMI and USB-C openings are better defined on the long edge. The earlier shell has a smoother transition from the top to the sides.",
+    "limit": "The finish looks too dark and port markings are missing. The comparison covers the body only, excluding the attached cable."
+  },
+  {
+    "name": "Fractal Design Terra Graphite",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better preserves the rounded enclosure, panel seams and rear hardware. B improves vent coverage but loses edge rounding and rear detail, with conspicuous wood exposure through the rear. A's front and side proportions agree with the published dimensions; its elevated studio pose is not a dimensional contradiction. Both have the correct three front controls.",
+      "fixes": [
+        "Enlarge the side vent field toward the reference margins and reproduce the staggered top vent pattern.",
+        "Remove the conspicuous thin rail spanning the bottom side opening.",
+        "Replace the sparse outlined wood grain with finer, varied walnut texture.",
+        "Refine rear bracket, fasteners and inlet detailing, and conceal exposed wood at the rear edges.",
+        "Add visible internal structure behind ventilation slots to match the reference openings."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        153.00000000000009,
+        218,
+        343.00000000037255
+      ],
+      "triangles": 163160,
+      "bytes": 986884
+    },
+    "source": "https://www.fractal-design.com/products/cases/terra-series/terra/terra-graphite/",
+    "selected": "revision2",
+    "attempts": 2,
+    "curves": [
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "loft",
+      "loft",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "sweep",
+      "loft",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Mixed · Case openings",
+    "detail": "The lower side cutout is more pronounced and the feet look closer to the product. The front silhouette is similar across both versions.",
+    "limit": "The rear opening exposes too much of the wood fascia. The front corners, grain and metalwork still need refinement."
+  },
+  {
+    "name": "Novation Launchpad Mini",
+    "status": "pass",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 5,
+        "materials": 4,
+        "details": 4,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A more closely matches the reference pads’ illuminated, translucent appearance while preserving the 8×8 grid, surrounding controls, and rear connector placement. B better captures the beveled lower enclosure, but its uniformly flat pad colors lose more of the reference finish. A’s proportions and poses are physically plausible; no clear dimensional contradiction is established.",
+      "fixes": [
+        "Bevel the lower enclosure edges to match the reference’s tapered underside.",
+        "Soften the pad edges and give unlit gray pads a translucent finish.",
+        "Increase the clarity of the small control labels and rear markings."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        180,
+        14.200000024214408,
+        180
+      ],
+      "triangles": 255918,
+      "bytes": 3206660
+    },
+    "source": "https://novationmusic.com/products/launchpad-mini",
+    "selected": "revision2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "pockets",
+      "loft",
+      "loft",
+      "loft",
+      "loft"
+    ],
+    "verdict": "Improved · Pad lighting",
+    "detail": "Both models reproduce the 8 × 8 grid. The new pads have more variation from center to edge, closer to the backlit appearance in the photo.",
+    "limit": "The light pattern is still more uniform than the reference, and the small navigation symbols are hard to read."
+  },
+  {
+    "name": "Genelec 8010A Studio Monitor — Black",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 3,
+        "controls": 3,
+        "materials": 3,
+        "details": 2,
+        "physical": 2
+      },
+      "blocking": [
+        "The tweeter surround projects as a large separate ring instead of blending into the recessed cabinet waveguide.",
+        "The rear port appears capped and raised rather than forming an open recessed duct.",
+        "The power and XLR connections face backward instead of downward within the lower rear recess."
+      ],
+      "reason": "A preserves the six rear mounting points, power switch, branding and indicator more faithfully. B improves the recessed waveguide but loses several reference features. Both have overly flat, rectangular cabinet faces. Body proportions broadly match the supplied dimensions; omission of the detachable Iso-Pod is acceptable.",
+      "fixes": [
+        "Blend the tweeter waveguide into the cabinet and reduce its projecting rim.",
+        "Add more continuous curvature and taper to the front and rear cabinet surfaces.",
+        "Model an open rear bass port and a recessed connection bay with downward-facing sockets.",
+        "Replace the tweeter's square grid with fine perforated mesh and make the driver domes visible beneath both grilles.",
+        "Use a subtly textured satin cabinet finish."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        121,
+        181,
+        115
+      ],
+      "triangles": 92162,
+      "bytes": 3514952
+    },
+    "source": "https://www.genelec.com/8010a",
+    "selected": "revision2",
+    "attempts": 2,
+    "curves": [
+      "pockets",
+      "loft",
+      "blend",
+      "blend",
+      "blend",
+      "loft"
+    ],
+    "verdict": "Mixed · Tweeter recess",
+    "detail": "The tweeter now sits in a more convincing depression. The rear duct is visibly deeper as well.",
+    "limit": "The cabinet face remains too flat. Rear fasteners and the front indicator were clearer before. Neither model includes the support shown in the photos."
+  },
+  {
+    "name": "GL.iNet Beryl AX (GL-MT3000)",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 2,
+        "controls": 4,
+        "materials": 4,
+        "details": 3,
+        "physical": 3
+      },
+      "blocking": [
+        "A adds a large inset front panel absent from the references, materially changing the continuous rounded shell."
+      ],
+      "reason": "A better preserves the rear connector shapes, arrangement and side controls. B approaches the rounded shell more closely, but its rear connectors are largely buried in the housing and its front indicator is misplaced onto the top. A's pale finish is credible, though its shell is too planar and its panel borders too pronounced. Folded antennas are a plausible alternate pose; their reduced overall height does not contradict the quoted body dimensions.",
+      "fixes": [
+        "Remove the inset front panel and continue the rounded shell across the front.",
+        "Place the front indicator directly at the horizontal shell seam.",
+        "Soften the boxy top perimeter and end transitions to match the reference contours.",
+        "Add the rear port labels and antenna Wi-Fi marking.",
+        "Remove the thin protruding artifacts beneath the side hinge and vent areas.",
+        "Raise the antennas for direct comparison with the manufacturer views."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        119.99999990463257,
+        33.99999997615814,
+        83
+      ],
+      "triangles": 28992,
+      "bytes": 1654580
+    },
+    "source": "https://www.gl-inet.com/products/gl-mt3000/",
+    "selected": "revision1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Mixed · Better rear sockets",
+    "detail": "The two Ethernet sockets and the blue USB port are much easier to recognize. The previous version has a more convincing continuous shell.",
+    "limit": "The new front panel has an exaggerated inset. Both models show folded antennas while the photos show them upright."
+  },
+  {
+    "name": "QNAP TS-233",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 4,
+        "details": 2,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the rounded enclosure, continuous front panel and side branding. Both candidates have plausible upright body proportions and correct control counts. B improves the rear grille but adds an unsupported full-width base band and obscures its logo in the studio view. A's main mismatch is the nearly absent recessed lower side ventilation.",
+      "fixes": [
+        "Model the recessed lower side intake with visible slats and raised end supports.",
+        "Round all rear grille slot ends and remove the pinched tips.",
+        "Increase the side logo size slightly and reproduce its shallow embossed finish.",
+        "Refine the rear Ethernet socket surround and DC jack metallic rim."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        91.70000009536747,
+        186.00000001192095,
+        157.60000610351562
+      ],
+      "triangles": 18806,
+      "bytes": 982428
+    },
+    "source": "https://www.qnap.com/en/product/ts-233/specs/hardware",
+    "selected": "revision2",
+    "attempts": 2,
+    "curves": [
+      "pockets",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "pockets",
+      "loft",
+      "sweep"
+    ],
+    "verdict": "Mixed · Ventilation",
+    "detail": "The new version defines the lower air gap and recesses the rear fan grille. The previous version has cleaner branding and a better front outline.",
+    "limit": "The base now looks like a thick band. The proportions of the feet and the transition into the white shell are still off."
+  },
+  {
+    "name": "Loupedeck Live (standard black)",
+    "status": "pass",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 4,
+        "details": 4,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "B is closer overall: its smooth knobs, thin logo lettering and screen graphics better match the references. Both preserve six knobs, twelve touch tiles and eight round buttons. A has a more convincing visible side connector, but introduces pronounced knob ribbing. B’s flat pose is physically plausible; the unlabelled dimensions do not establish a clear dimensional contradiction.",
+      "fixes": [
+        "Move the connector from the rear to the left side shown in the reference.",
+        "Move the touchscreen panel slightly toward the logo and extend its side label strips vertically.",
+        "Refine the logo’s letterforms and brighten the button legends to match the references."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        150.00000000149012,
+        29.999999976903204,
+        110
+      ],
+      "triangles": 138904,
+      "bytes": 9072112
+    },
+    "source": "https://loupedeck.com/products/loupedeck-live/",
+    "selected": "revision1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "sweep",
+      "sweep",
+      "sweep"
+    ],
+    "verdict": "Close · Control layout",
+    "detail": "Both versions have the six dials and twelve central tiles. The new screen separates the colored tiles more clearly, and the dial bases have a thin green accent.",
+    "limit": "The reference has stronger reflections, clearer dial highlights and finer lettering. The optional stand is outside the comparison."
+  }
+]

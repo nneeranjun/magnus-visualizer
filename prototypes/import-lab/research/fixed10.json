@@ -1,0 +1,644 @@
+[
+  {
+    "changes": "Kept original · Rear DC power socket center pin / Invalid · Side ventilation panels",
+    "name": "TP-Link TL-SG105",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the reference port contours, dense three-row ventilation and lid seam tabs. Both candidates have plausible nearly square footprints and body thickness consistent with 100 × 98 × 25 mm; the angled reference alone does not contradict those proportions. A preserves all five ports, indicators and rear controls, but its finish and connector surrounds are too dark and flat.",
+      "fixes": [
+        "Brighten the silver port surrounds and add fine metallic texture to the blue-gray housing.",
+        "Sharpen the front product description and rear electrical markings.",
+        "Refine the rear power socket with a visibly recessed barrel and central metal pin.",
+        "Soften the housing edges to match the reference folded-metal contour."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        100.00000001192096,
+        25.00000002384186,
+        97.98999999821186
+      ],
+      "triangles": 22738,
+      "bytes": 687632
+    },
+    "source": "https://www.tp-link.com/us/business-networking/soho-switch-unmanaged/tl-sg105/",
+    "selected": "1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "6debbe91cf7568d9e334565bdff86ce9a427d7e838cfe97747897d9aaad1a0d7",
+      "metadata.json": "9253966ac62740c95ed8db208728137cf429aee1da112c642c77628502592ce7",
+      "18.png": "bbeba163594c4d91482e529bf0f4c44b5988c1c137f1bcdda539739f4a689ad3",
+      "0.png": "7cc7c1af715c09fa0d43044590e7a3aa05e8f4c35b4ac2a0e2df9302436705ad",
+      "19.png": "820cd90a7382eb008dbe54fdc073d58fcceb17c2362fe031f6ea27e9d0ba05f0",
+      "1/recipe.json": "a701105a87d8307f4285047ab1a6eec28dc8f5bf3a5d89553b3bf537518925fc",
+      "1/case.glb": "12832845d5d3e18267331992fb449f33f43a79ace7ae32071edd6731c3de86fb",
+      "1/studio.png": "c422a5832247e57238eda5bffd3d1c2f7bbf88fe24bfd4be147b0411a18c3763",
+      "1/front.png": "6f3e0ccf95639b2984321a54813749c224f2adb2b3bd5b84294fd7ddab67d527",
+      "1/rear.png": "5148dde98cba98e7078b6d5ea53a6d639c5398db48acb2039cc6c23440067105",
+      "1/top.png": "722ce3c311cc126e901a565303e2ced52be0025eb36e39fd1faba2b199087093",
+      "1/side.png": "24834d480a951039a27f388d54b160c7cdec20a8ae3b74cd3c15245e685ffc5b",
+      "judge0/raw.txt": "fa4b5686af1fab913e62e9c9fceb5768a6734e01b7b114cdeff44056bece34a4"
+    }
+  },
+  {
+    "changes": "Accepted · Rear panel recess / Accepted · Gain knob position indicators",
+    "name": "Focusrite Scarlett Solo 4th Generation",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "Both candidates closely match the enclosure, control counts and connector placement. B is closer overall because its textured output and headphone knobs better match the references; A retains clearer gain indicators but has overly smooth knobs. Overall proportions are plausible when projecting controls and feet are included in device dimensions.",
+      "fixes": [
+        "Restore visible white position markers on both gain knobs.",
+        "Refine the knob texture into finer knurling.",
+        "Match the brighter anodized red enclosure and lighter charcoal knob faces.",
+        "Add the rear XLR socket’s visible latch and molded details.",
+        "Match the Focusrite logo typography and improve front-panel label proportions."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        143.00000000000003,
+        46.5,
+        96.00000009611252
+      ],
+      "triangles": 14928,
+      "bytes": 744252
+    },
+    "source": "https://us.focusrite.com/products/scarlett-solo",
+    "selected": "revision2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "loft",
+      "pockets",
+      "sweep",
+      "sweep"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "Switch to the initial draft to inspect the accepted changes.",
+    "inputHashes": {
+      "photos.json": "1d3f204335779b7e9571e58d49fb01f1c8c095215794e5a56f2eb3d5c1a5503b",
+      "metadata.json": "61dc278334625420dfc7c6e62f2b5eec516c3a17704b7a26e380684162860d1f",
+      "26.png": "9ea6cc6327324aee81abc1f571025fa849f0ead179f615c101fffd478cc098b8",
+      "23.png": "88933b62b6f4db315f9b41fc6ab503910da1325859d09fbbef5bfb263e53ebfc",
+      "20.png": "5864620044d56d9f7f514087fffd642594a63ea7a9a171e91ebb91e2121cb37c",
+      "17.png": "9a9200bd79d3dd6449f07b3eb4b928b4c92f143169ef61d1f24742fffd5e503a",
+      "2/recipe.json": "6b694dafb31f0d746e7296af8f286af00e753904cc0aadb05f329650dd86774d",
+      "2/case.glb": "de85240e07a7bfdd23543f649c6810d26e42fe247eb9eed4e32c138983abd89c",
+      "2/studio.png": "1c1e74878315b870b936cf45b6bf14c97b4a8fca78dedfc42457c424acde0102",
+      "2/front.png": "dfb2d15d8ac04dec483e9c0d0380726a76c66a69dc0b3798b8b3aec03b198ec5",
+      "2/rear.png": "ce3df324c4e0c3de8211445cdc417b70bb179bbcf512de3f3c669c842efdf2ab",
+      "2/top.png": "3029e6c9c26563968a35fb7337dddfe95887f56e3d76be7b63df31ab0084882b",
+      "2/side.png": "c926f6358e2d167c8ae2f7ea52af60d2a2fbf78e65068a5fa31b6f5e81a74d00",
+      "judge0/raw.txt": "9aaa2011d39dbc7373beafa4e93c75b1e50311b4c05fe9c87eb30adede31354e"
+    }
+  },
+  {
+    "changes": "Kept original · Main shell and integrated grip silhouette / Kept original · Main shell, faceplate and integrated handles",
+    "name": "8BitDo Ultimate 2C Wireless Controller — Transparent Black Edition",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 2,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 3
+      },
+      "blocking": [
+        "A’s broad, slab-like face and shallow central grip cutout materially contradict the reference’s tapered body and deeper separation between the handles."
+      ],
+      "reason": "A is closer overall: its shell and controls are more integrated, while B has bulbous handles, conspicuous component overlaps and excessively exposed stick shafts. A’s overall proportions are broadly consistent with the assumed dimensional axes, although images cannot verify absolute measurements. Its opaque finish and simplified shoulder assembly remain less faithful to the references.",
+      "fixes": [
+        "Taper the lower face and deepen the opening between the handles.",
+        "Reshape the shoulder assembly into distinct bumpers, triggers and smaller auxiliary buttons instead of broad stacked panels.",
+        "Recess the stick bases and refine their green collars to match the reference.",
+        "Add subtle translucent-black shell depth, fine surface texture and clearer panel seams."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        147,
+        61.39999961853027,
+        103.00000762939453
+      ],
+      "triangles": 34080,
+      "bytes": 1430216
+    },
+    "source": "https://www.8bitdo.com/ultimate-2c-wireless-controller/",
+    "selected": "1",
+    "attempts": 1,
+    "curves": [
+      "blend",
+      "loft",
+      "sweep",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "pockets"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "5ab62ebfbff75d778a735f363cf8fa9cc4d372e5833b2f25244c0ba36002e9f9",
+      "metadata.json": "16d807884f203df622f50c6ed4558461fe32da32b21f066a037fa94b881dd1d2",
+      "3.png": "efca1b28ccc05e8fba64e3eb8a2786e1749fb822ea3815b1866848ed89e5c8a2",
+      "17.png": "f800f3ffbb395f6d5291be1394e77673650d0745682247d48087c288537d0979",
+      "1/recipe.json": "8377ef8966edcd076c11d55dd15d844fe715ff8926e430c91c614bd3eeb28ec5",
+      "1/case.glb": "7e6097212fdd12e7f8c9ad830a1a96dd75c3828e2e30202e558782b21777c76c",
+      "1/studio.png": "380b04dfb8efcbb75a2873586c1216c5bcc1a746d1660cd1aefb32b3a6fbef85",
+      "1/front.png": "69414e738ba7e7bf23a2341d273df32ce429c54c7bd448b66e3385b0dc295933",
+      "1/rear.png": "a4e591ee8644e823157a491f3fbce69390c86125ba608d6ef3259be6500b95ac",
+      "1/top.png": "4adcc9b446a7d84be62dc2690089dd48fb76563a3df14901a4dbfa573578801f",
+      "1/side.png": "5893dfe9c31f1c70143e05fbc4fb00982d160f589dff29e3a6a461a32732b2b3",
+      "judge0/raw.txt": "c4c18610b144e594949248a9bbbd1187d1bb64bf19aebe69ba26374dc979d643"
+    }
+  },
+  {
+    "changes": "Invalid · Fixed cable attachment and captive USB-C cable / Kept original · Ethernet and USB-C power end assembly",
+    "name": "Satechi USB-C Multiport Adapter 8K with Ethernet V3 — Space Gray (ST-P8KEM)",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 2,
+        "materials": 3,
+        "details": 3,
+        "physical": 2
+      },
+      "blocking": [
+        "The attached braided host cable and USB-C plug are missing; the circular end feature does not replace this integral assembly.",
+        "The reference end-face Ethernet socket and adjacent USB-C power port are not represented in the supplied views; the opposite end is obscured, so their presence cannot be verified."
+      ],
+      "reason": "B better matches the reference port shapes, recessed openings, end trim and top branding. A has distorted end-face shading and less convincing connectors. B's body proportions agree with the quoted body-only dimensions, but its missing integral cable is a major mismatch. Its finish appears too dark, allowing for lighting and the specified Space Gray SKU.",
+      "fixes": [
+        "Add the permanently attached braided cable, strain relief and USB-C plug at the circular end feature.",
+        "Model and expose the opposite-end Ethernet socket and adjacent USB-C power port.",
+        "Use a lighter metallic Space Gray finish with fine aluminum texture.",
+        "Restore the small port labels and rotate the top branding to match its orientation in the reference photos."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        114.44000244140628,
+        15.960000038146974,
+        54.119998931884794
+      ],
+      "triangles": 5770,
+      "bytes": 351172
+    },
+    "source": "https://satechi.com/products/usb-c-multiport-adapter-8k-with-ethernet-v3",
+    "selected": "2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "5d203e11d8d96bfd88622d2c04ba3f45e59406dc4ae70568c676cf6984c3101b",
+      "metadata.json": "775355ecb1531884412162612fa726168f5b33a9110e3afdb6608e80d44972c7",
+      "2.png": "209a04241db3ed82f0845d2f661ade885def42b161b7b43ba2475ee05492c374",
+      "4.png": "45e63a3e2ffdad773f157106810bb56161c87a36de7bd22c298609e022ece598",
+      "3.png": "cdc3a4c4d7ea263e9b11b3b59eded9b27d4ad1bb34ca5cd2aa85ec5cf76c2401",
+      "2/recipe.json": "8244592937d4202e7643417a030771670bae6cf00fc470bff610777e4afc2769",
+      "2/case.glb": "6409e19cc356ee273541aa89a5b20c319e55ba51a8b2a10232900bcd31dedcb9",
+      "2/studio.png": "cd9ffe51fd2cda326b496b2b43c034340492163faefe4f544a20f218210bb88e",
+      "2/front.png": "fcaf525a45559e25c60cf53e7d5facf72bc362ec57d748eb8eb595697ee54380",
+      "2/rear.png": "67dfb7abf77f2ba166afb609771afcbaf899ef5ffb6072b5191d93d519d9023e",
+      "2/top.png": "6176502eef35b6457539fd51edacd1fe42c26a109c86a999a73585a882e97c85",
+      "2/side.png": "dabefa25ceb232ff2288f405659d4249d77a3db94e741d96c6a3aa7d4f91b674",
+      "judge0/raw.txt": "a473ea939a5d470e49eed3516cce55eadad098c2087ca4246ee4e40b612114a8"
+    }
+  },
+  {
+    "changes": "Accepted · Rear AC power inlet assembly / Kept original · Rear expansion-slot frame, covers and thumbscrews",
+    "name": "Fractal Design Terra Graphite",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 3,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A more closely matches the rounded, staggered ventilation slots and correct rear layout. B has conspicuous grille gaps, a heavy horizontal side brace, and reversed rear features. A's proportions agree with the published desktop dimensions; its main weaknesses are simplified finishes and rear construction.",
+      "fixes": [
+        "Round the front and rear outer corners to match the reference contours.",
+        "Replace the dotted wood grain with subtle, continuous walnut grain and richer tonal variation.",
+        "Add metallic rims and visible internal detail to the USB ports.",
+        "Refine the rear opening, mounting brackets, thumbscrews, and internal cabling; reduce the conspicuous exposed wood strip.",
+        "Add the small lower side emblem and clearer panel seams."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        153.00000000000009,
+        218,
+        343
+      ],
+      "triangles": 81760,
+      "bytes": 7561340
+    },
+    "source": "https://www.fractal-design.com/products/cases/terra-series/terra/terra-graphite/",
+    "selected": "revision1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "pockets"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "Switch to the initial draft to inspect the accepted changes.",
+    "inputHashes": {
+      "photos.json": "f62cd9a9a61d0208444c1dfbe28891a5f95e6c8dbcde9fbd36b09b95299adcf8",
+      "metadata.json": "23d6e99ef25c4913d555f2cd8f5d71fba332bcd4f7b60fcd5244f77d76a9d543",
+      "1.png": "4d8cea87bebf941c83e3a8c7358ca22b1b22cc6251ae76b69d610de30f7e3608",
+      "2.png": "220bb786a1dbc8a105b826be2320e744efd377f624cae7b18d0806313d03fdc4",
+      "6.png": "c73999f9771348a1db23bbc9050ace66635b1328c58da937afcc27179c0d4a92",
+      "3.png": "63a5349b17a8c178741ae2709813cfe590970354d6720d655e4227c71cdbd037",
+      "4.png": "1a37a58365c5e94435c8ee8d9f99531af6e0e7402068dbb9ab6bfe07186abd1f",
+      "2/recipe.json": "771f419b272b56632fa893c98ed20bd1030bbe1452aa7b40bcbb840934f0ca09",
+      "2/case.glb": "43ce8276b09e07fa8525678c7d27a16a6ae37765219b8f700f63770593594d75",
+      "2/studio.png": "10e65fdded79ca9f5b06d178be5050733d8b3fb819a0c857798b7eda1b7b7174",
+      "2/front.png": "9148327928d9b4d021000ab4732105ceb77ab7ca161998cad08161f3b167561c",
+      "2/rear.png": "b8c3f5a655a1b03f2a55dfcbf3ea1c3ea80a1205e97771d48fb984a027970a86",
+      "2/top.png": "7ca8c62f6a4e3c9734ef72de4e4f647b2a99b4a31d599e4d0826eda5501adb3f",
+      "2/side.png": "74151e7bbfd637e814fe69dd24f30a1511cdc7b49c3c5d9ce15dd6809d412a88",
+      "judge0/raw.txt": "d1b7072472b27be9f73b7dfdcafee795576eb52a678626929b1381a8fd7420a9"
+    }
+  },
+  {
+    "changes": "Kept original · Top-row horizontal navigation arrows / Kept original · Mode and right-column control legends",
+    "name": "Novation Launchpad Mini",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 5,
+        "materials": 4,
+        "details": 4,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "B more closely matches the references: its 8×8 pad grid, navigation directions, labeled controls, scene-launch arrows, logo and rear-port placement are correct. A omits several markings and reverses the rear connections. B's square footprint and low-profile body are plausible against the stated dimensions; its shallow studio pose does not imply reduced depth. Its enclosure and pad finish remain simplified, and the underside is unverified.",
+      "fixes": [
+        "Add the reference enclosure's beveled lower edges and subtler corner rounding.",
+        "Give the pads softer rounded edges and translucent texture, including the unlit gray pads.",
+        "Improve control-label legibility and rear USB and security-slot symbols."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        180,
+        14.200000024214408,
+        180
+      ],
+      "triangles": 51692,
+      "bytes": 4912128
+    },
+    "source": "https://novationmusic.com/products/launchpad-mini",
+    "selected": "1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "pockets",
+      "loft",
+      "loft"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "a23aadbd741568f15c0ebdc8dc879a881dd5b63e2ab14bb80706f0ea48151f1d",
+      "metadata.json": "18c5a7debd3ea5b922ae2365b3f6a68fb51a071148d64d17866ac1c221a64be6",
+      "23.png": "dcd49698cc183000c16c8273ed71521a8fef195a7d39d5a74c1122c430321cf8",
+      "17.png": "eb1b09a678b51b5846fdae9c58487768dbd90a7d06dfd28cdff2a5b0f24f642a",
+      "29.png": "4b318661ca9a12fc2fa5260991e697a6db0cabe9ae1922d1c6a66368671295ae",
+      "35.png": "2ed05f6e04c4163d4840ccd3c0c08b3990f648f49d90d1473cf14c842d1e3a3f",
+      "1/recipe.json": "3fbf51e0957b15ec0a38aade2a7623b0578b948e1118c8813a7161f4442440e7",
+      "1/case.glb": "dbf441f91f425fe17979f2af968e0ffaed500cc18ebdf997ac0f4c4b2feb8443",
+      "1/studio.png": "421299a0cdfb6899692a6fedfa6ea8aaf6b6d919f8349b0f4cc300a863505f97",
+      "1/front.png": "136f553eabbb240fb9ab5b34e65b625b2b87aeb71e29584d69902dd026b42844",
+      "1/rear.png": "9ca8e0a7ce2df27835423860db8a66bb3096aa8e8bafcae05487cb27d6cb6bea",
+      "1/top.png": "b9636a3a3d13e93a2ebf7b35245c86966da35f80d2d11b077bf986652794838c",
+      "1/side.png": "14525d3ebe3d4dd0274d136c32e9349d0ee41a70539d7b3b2242e55ed647e22b",
+      "judge0/raw.txt": "072c65c759c87ab2036acd3885a9b7445f7713da73b3f1222c7ec46c4720defe"
+    }
+  },
+  {
+    "changes": "Kept original · Cabinet shell and tweeter waveguide / Kept original · Six rear mounting sockets",
+    "name": "Genelec 8010A Studio Monitor — Black",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 3,
+        "controls": 3,
+        "materials": 3,
+        "details": 2,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the recessed tweeter waveguide, fine grille mesh and downward-facing rear connections. B has coarser perforations, a flatter front and incorrectly rear-facing connectors. Both have overly rectangular cabinets. A’s body proportions broadly match the specified body-only dimensions; excluding the detachable Iso-Pod is acceptable.",
+      "fixes": [
+        "Sculpt broader front waveguide contours and more gently bowed, tapered cabinet edges.",
+        "Add the six rear mounting sockets surrounding the warning panel.",
+        "Restore the front GENELEC logo and clearly visible green indicator.",
+        "Sharpen rear labels and switch markings, and refine the power-button placement.",
+        "Add subtle cabinet texture and more visible driver domes behind the grilles."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        121,
+        181,
+        115
+      ],
+      "triangles": 81354,
+      "bytes": 2803444
+    },
+    "source": "https://www.genelec.com/8010a",
+    "selected": "2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "pockets",
+      "blend",
+      "blend",
+      "loft",
+      "loft"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "4a7b5140a83eec5139f4397898f92445c940015b3728d488fb4f836e239d008a",
+      "metadata.json": "f61db79517e28e097c9f6bc5eeae3023ceb4935e62cb034e3781bc71dcb59233",
+      "216.png": "91e9ba83bf705c12dd9681cb5a43bdb98c6c3275f58fb4de3343d4a21d7cfba2",
+      "213.png": "45da7309b3bb781f1108e7aba1fcf34ddcd61961e3d26e5b9046a4d0c4371dc0",
+      "214.png": "d48ea46573907c58dc21441b6e59e42aa22ec197035f931067901ffa33d6f8b5",
+      "215.png": "ec807c931a412843799c84028e13c0344ca6d010efadd0086853008d81937467",
+      "2/recipe.json": "27191ee055273994eab6dc424ea7c439da18ed64d41b0b93ca4270ac3c5b69e2",
+      "2/case.glb": "d55466c39bab941789a223d961656a4505a0c220fec4fa22b43ecbbedd98d461",
+      "2/studio.png": "a2662be83da12bba48f87adbef90aedd750876443e0aab11687bfce24ee8c5fd",
+      "2/front.png": "c05d4a448c825d7b2c447609630bab604005167ea256c1737bfc7c0c281808e9",
+      "2/rear.png": "e6a14abcd9d0553040b32ce4451b723595561bd81763592ae7051937b75a51ee",
+      "2/top.png": "a198f2855064b63b7c03833db3410315f4ba9c9eacbd150fae18a73697f87416",
+      "2/side.png": "ae7ce21af5514f6486c44f698c1b137da0f24f0018fef3e4c457c2393b303c20",
+      "judge0/raw.txt": "ba72a0c7a42ea449c5c7a9eb07ca2c76c4310cf668c9a01ee462fcc815cd221c"
+    }
+  },
+  {
+    "changes": "Accepted · Front enclosure shell, seam and indicator / Accepted · Side ventilation grilles",
+    "name": "GL.iNet Beryl AX (GL-MT3000)",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 3,
+        "materials": 4,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the continuous rounded shell and front seam. B introduces an unsupported inset front panel and protruding side details, although its side controls are clearer. Both use plausible folded antenna poses; obscured controls are not necessarily missing. A's body appears somewhat deep, but the views do not establish a dimensional contradiction with the quoted body-only measurements.",
+      "fixes": [
+        "Add rear POWER, 2.5G WAN, LAN and USB3.0 labels and the antenna WiFi marking.",
+        "Match the light metallic surrounds of the Ethernet sockets.",
+        "Use an upright antenna view to verify the side switch, MODE button and full ventilation grille.",
+        "Check body proportions against the assumed 120 × 83 × 34 mm dimensions."
+      ],
+      "winner": "New"
+    },
+    "measured": {
+      "size": [
+        119.99999990463257,
+        33.99999997615814,
+        83.00000000596047
+      ],
+      "triangles": 21746,
+      "bytes": 619808
+    },
+    "source": "https://www.gl-inet.com/products/gl-mt3000/",
+    "selected": "revision2",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "loft",
+      "pockets",
+      "loft"
+    ],
+    "verdict": "Component edits",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "Switch to the initial draft to inspect the accepted changes.",
+    "inputHashes": {
+      "photos.json": "865c5b5d8a44e42d7afbc3465465e60c4324574e4c36510ff0795eaa42fa7017",
+      "metadata.json": "40d5cd510525988c4b4ce97b4d0718342195b186e2bf03debbc8dfbe267f024e",
+      "7.png": "38e69e53a22e17ccd179ce9508bd9063440170c13238b509c7a5921acce5733e",
+      "11.png": "f3542d4a20089f5140ccc9b852522c58003f782208eb98ff92d38181f0d95bca",
+      "15.png": "a53482abc0aac368fb254c058ce7dc7f3cd2fc1b1eb72c331ea5bb0070786522",
+      "13.png": "53a915030090c7bd1cb4dfc64bd427e144419bb70e522642063486e1f65fa079",
+      "17.png": "7ad07e4009a0cc8ff799155530e193a4291da666b944489e7c3e350989a64032",
+      "1/recipe.json": "337d533eed9a44001fb627744c768f50718a7fac7bd04018067b4b0f012ec61f",
+      "1/case.glb": "312cde5c73047b4bbdaebd46f831eedacfb6ec6b01334ec4a11af7d54a378650",
+      "1/studio.png": "b14a3454c45fcd596ef6f08798351be2fbc71bc459a3f5bac7419d7b3853078a",
+      "1/front.png": "dd1ea3db3d53773c7a0445225c8f74cb8a7284b00e5996da51033bc3f95706d3",
+      "1/rear.png": "21393d5c3c3b7968c7a914d849226659b53b25a098354abe21512f2372208c80",
+      "1/top.png": "8463960974297bccfc71fe8af508a9c66a92c0c7db1c78b35ce7f119582afb37",
+      "1/side.png": "6c910c0e36c25d856fea90ac0762d1ed7a09a6d1fd1eff967732579883aae987",
+      "judge0/raw.txt": "5d0cb8d8d51ea72a0f719ca35e25e386ccdbee3b105ea8ffbdb96f23105a6284"
+    }
+  },
+  {
+    "changes": "Accepted · Rear ventilation and fan assembly / Invalid · Side branding and model badge",
+    "name": "QNAP TS-233",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "A",
+      "scores": {
+        "silhouette": 4,
+        "controls": 4,
+        "materials": 4,
+        "details": 3,
+        "physical": 4
+      },
+      "blocking": [],
+      "reason": "A better matches the rear grille, blue front USB port, drive indicators and recessed lower side ventilation. B has an overly exposed circular fan and undersized side vents. Both have broadly correct upright body proportions consistent with the quoted dimensions excluding foot pads. A's base trim is too prominent, and its side logo nearly disappears in the studio view.",
+      "fixes": [
+        "Integrate the lower vent into a recessed casing edge and reduce the pronounced segmented base band.",
+        "Make the embossed QNAP logo consistently visible in angled views.",
+        "Refine the rear grille recesses and port surrounds to match the molded housing and metallic connector edges.",
+        "Extend the front black strip closer to the bottom edge, matching the reference."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        91.70000000000002,
+        186,
+        157.60000610351562
+      ],
+      "triangles": 24770,
+      "bytes": 801016
+    },
+    "source": "https://www.qnap.com/en/product/ts-233/specs/hardware",
+    "selected": "revision1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "pockets",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "sweep"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "Switch to the initial draft to inspect the accepted changes.",
+    "inputHashes": {
+      "photos.json": "76de75c61b9f7f536fef4c9a2577dc9686ae94903c6e232904ad297c77b0fd9d",
+      "metadata.json": "dab75d20281cdb4c06fb633d49b09283e05f30b59b4c340bbb0ee4b3d1ba8cb8",
+      "39.png": "4b283f77135bf738e3fbd225d21a187a122c078437bfc0c2cdbdb335cbc5227c",
+      "38.png": "84357cecc54ce3556117c2bc65477da26447b229637eedb453bac9c5538de4f3",
+      "44.png": "b09c703f0144343a3e4a89420ea27c2fb420e093c8be869d7483164d21d5ab1e",
+      "41.png": "214c4df9af8d9cb710d5a4813af28ca950527bcc78aeb1b4e8fd5ed4e0432ca8",
+      "2/recipe.json": "7cbadf05fe859c0341ce7764b75c47e5a29ae83431264496afdc18e6da126783",
+      "2/case.glb": "a76019bf017877c7ea8195bb281970335fa2763914fb55378168cc909cd726a1",
+      "2/studio.png": "aeb0b64800b97b9d598070fe34c68908774e3866feccf99d7ea54b8f8e134bdb",
+      "2/front.png": "6dbb16d71451f22a35b0564fbd25e29cdccf8aec98b3801538bd9e7761d0a682",
+      "2/rear.png": "59876cdb32e5964080733381a7cee3f706e51d4493823f4526682de95e269143",
+      "2/top.png": "f78d0cc3b42363402c067d4ffbf8b704ef1018c3a353f5a3ef91e95cae256e6e",
+      "2/side.png": "1fcd94bc0b5929c50c3c8411eca343bb4902b07967e5f92ea5333b788aaeb9c1",
+      "judge0/raw.txt": "778331f940bfe468065abec647fd843625f37781ddcef6da7ff3aaedb5a7eac0"
+    }
+  },
+  {
+    "changes": "Kept original · Touchscreen shortcut icon assembly / Kept original · Right touchscreen label strip",
+    "name": "Loupedeck Live (standard black)",
+    "status": "needs_review",
+    "comparison": {
+      "choice": "B",
+      "scores": {
+        "silhouette": 4,
+        "controls": 5,
+        "materials": 4,
+        "details": 4,
+        "physical": 5
+      },
+      "blocking": [],
+      "reason": "Both candidates closely reproduce the rounded enclosure, six knobs, twelve touch tiles and eight lower buttons. B better matches the reference tile colors, graphics and surface definition. Its five views are physically consistent, with proportions compatible with the assumed dimensions; detachable accessories are reasonably excluded.",
+      "fixes": [
+        "Replace the bold wordmark with the reference’s thin stylized lettering.",
+        "Reduce the pronounced knob ribbing to match the smoother reference finish.",
+        "Refine the touchscreen reflections, especially the conspicuous diagonal streak above the tiles."
+      ],
+      "winner": "Previous"
+    },
+    "measured": {
+      "size": [
+        150.00000000149012,
+        29.999999976903204,
+        110
+      ],
+      "triangles": 31468,
+      "bytes": 546576
+    },
+    "source": "https://loupedeck.com/products/loupedeck-live/",
+    "selected": "1",
+    "attempts": 1,
+    "curves": [
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft",
+      "loft"
+    ],
+    "verdict": "Whole drawing",
+    "detail": "Both runs started with the same drawing, photos and feedback. Previous shows whole-drawing revisions. New shows the result of targeted edits.",
+    "limit": "The first valid draft was retained.",
+    "inputHashes": {
+      "photos.json": "ee68998dedb70ef6f3075962c268baf22b5af9e41ac564db4cd93e34dd24a91a",
+      "metadata.json": "e89d6e7ba50f323b3ab10ea761887ce1f47a755e6280e69760d30fe0b4468a36",
+      "3.png": "14a13d336f9987ec7200ab03380645a105c82d967704ff6e7a826feb698a7c04",
+      "0.png": "1c9b13ceeccc961591795a788e63a13007d270a157be92a96be3713953fad651",
+      "1/recipe.json": "376d63c1810eeeeaea11874810a1bec899a02fa97a4be09a985fa34315bb8539",
+      "1/case.glb": "73a13385b2ef8b7acc53a16fe10927f09739b0d6d6a63751118d8396cfb0a82d",
+      "1/studio.png": "4664e74a368febdc2d43ee73544a4668bbfbf5ef8bd9d8e483a35815f85f26e3",
+      "1/front.png": "4efadfc152c9444fd1e4c2b9c2f9b4f07af351f0098cc513ad9cde0e27c3565e",
+      "1/rear.png": "eeedb19c53fa978ee9cdca0a4caa8800681060c7733349c57130e72e50589210",
+      "1/top.png": "a24327e4dfaf23a67fbed6289784d97f8a85d82fc119b78f44c4f47902c3f610",
+      "1/side.png": "1caac3f68447b37c06798114a8d016af44761d972af71aa36816a4e89340e329",
+      "judge0/raw.txt": "49f2534c3d2db96927dd517340e7c59ec4b452fa06ede31dfb4b124b1ac8b2ed"
+    }
+  }
+]

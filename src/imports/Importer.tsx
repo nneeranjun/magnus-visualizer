@@ -1,3 +1,4 @@
+import { amazonHint } from '../requests/amazon';
 import { useEffect, useRef, useState } from 'react';
 import { Box, ChevronRight, LoaderCircle, Plus, X } from 'lucide-react';
 import { deviceKinds, registry, type DeviceKind } from '../devices';
@@ -44,6 +45,7 @@ export default function Importer({ onAdd }: { onAdd: (kind: DeviceKind) => void 
   const [waiting, setWaiting] = useState(false);
   const [reported, setReported] = useState('');
   const [visible, setVisible] = useState(false);
+  const link = amazonHint(url.trim());
   const job = jobs.find((j) => j.id === id);
   const asset = job?.asset;
   const active = useStore((s) => s.active);
@@ -131,7 +133,7 @@ export default function Importer({ onAdd }: { onAdd: (kind: DeviceKind) => void 
     dialog.current?.close();
     onAdd(kind);
   }
-  const notice = running ?? jobs.find((j) => j.state === 'confirm' || j.state === 'verify');
+  const notice = running ?? jobs.find((j) => j.state === 'confirm');
   const current = job ?? running;
   return (
     <>
@@ -185,9 +187,18 @@ export default function Importer({ onAdd }: { onAdd: (kind: DeviceKind) => void 
                   onChange={(e) => setUrl(e.target.value)}
                 />
                 <button className="button button-primary" disabled={waiting || !!running || !url.trim()}>
-                  Find device
+                  {link ? 'Check listing' : 'Find device'}
                 </button>
               </div>
+              {link && (
+                <div role="status">
+                  <strong>{link.title || 'Amazon product'}</strong>
+                  <p>
+                    {link.domain} · ASIN {link.asin} · From link only
+                  </p>
+                  <p>Check the listing for measurements and photos before modeling.</p>
+                </div>
+              )}
               <p>
                 Paste a store or brand link for a hub, dock, audio interface or laptop. Product details and photos
                 are sent to AI for modeling.
@@ -217,30 +228,19 @@ export default function Importer({ onAdd }: { onAdd: (kind: DeviceKind) => void 
             <LoaderCircle size={28} className="spin" />
             <strong>{job.progress}…</strong>
             <p>{asset?.name}</p>
-            <p>
-              {job.progress === 'Waiting for Amazon verification'
-                ? 'Complete the check in the separate Amazon window. Leave it on the product page.'
-                : 'You can close this window and keep arranging your desk.'}
-            </p>
+            <p>You can close this window and keep arranging your desk.</p>
             <button className="button" onClick={() => dialog.current?.close()}>
               Continue in background
             </button>
           </div>
         )}
-        {job?.state === 'verify' && (
-          <>
-            <div>
-              <strong>Check the listing on Amazon</strong>
-              <p>
-                Amazon didn’t return the product page. Complete any check in the temporary window. It will close
-                automatically once the matching product loads. Please don’t sign in.
-              </p>
-              <p>Amazon · {job.url.split('/').pop()}</p>
-            </div>
-            <button className="button button-primary" disabled={waiting} onClick={() => submit('verify', { id })}>
-              Open Amazon to continue
-            </button>
-          </>
+        {job?.state === 'failed' && job.hint && (
+          <div>
+            <strong>{job.hint.title || 'Amazon product'}</strong>
+            <p>
+              {job.hint.domain} · ASIN {job.hint.asin} · From link only
+            </p>
+          </div>
         )}
         {job?.state === 'failed' && <p role="alert">{job.progress}</p>}
         {job && asset && (job.state === 'confirm' || job.state === 'ready') && (

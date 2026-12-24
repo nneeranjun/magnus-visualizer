@@ -1,3 +1,4 @@
+import { amazonHint } from '../src/requests/amazon';
 import { expect, it } from 'vitest';
 import { hasDeviceLead, parseDevice } from '../src/devices';
 import { defaultSetup, parseSetup, type Setup } from '../src/setup';
@@ -60,4 +61,23 @@ it('accepts public store URLs without brand fields and excludes tracking paramet
   );
   for (const value of ['', 'Just a model name', 'http://localhost', 'https://127.0.0.1/', 'file:///etc/hosts'])
     expect(productURL(value)).toBeUndefined();
+});
+
+it('extracts only the Amazon product path, ignores tracking and never guesses a model', () => {
+  expect(
+    amazonHint(
+      'https://www.amazon.com/Pyle-Interface-24-Bit-Phantom-Monitoring/dp/B0HT29W8ZP/ref=sr_1_1_sspa?keywords=wrong+model',
+    ),
+  ).toEqual({
+    domain: 'amazon.com',
+    asin: 'B0HT29W8ZP',
+    title: 'Pyle Interface 24 Bit Phantom Monitoring',
+  });
+  expect(amazonHint('https://amazon.co.uk/gp/product/b012345678?keywords=keyboard')).toEqual({
+    domain: 'amazon.co.uk',
+    asin: 'B012345678',
+    title: undefined,
+  });
+  expect(amazonHint('https://amazon.com.example.org/dp/B012345678')).toBeUndefined();
+  expect(amazonHint('https://www.amazon.com/%3Cscript%3E/dp/B012345678')?.title).toBeUndefined();
 });

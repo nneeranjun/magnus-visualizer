@@ -5,8 +5,6 @@ import json
 import re
 import shutil
 import socket
-import subprocess
-from html import escape
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
@@ -158,44 +156,17 @@ def amazon_challenge(html):
     )
 
 
-def verified_listing(out, url):
-    # Only invoked after a user action for a canonical Amazon product URL.
-    (out / "stage").write_text("Waiting for Amazon verification")
-    subprocess.run(
-        ["node", str(Path(__file__).with_name("amazon_window.cjs")), url, str(out)],
-        check=True,
-        timeout=210,
-    )
-    page = json.loads((out / "listing.json").read_text())
-    title = escape(page["title"])
-    facts = "".join("<p>" + escape(fact) + "</p>" for fact in page["facts"])
-    images = "".join('<img src="' + escape(src) + '">' for src in page["images"])
-    return f"<title>{title}</title>{facts}{images}"
-
-
-def lookup(out, verify=False):
+def lookup(out):
     url = (out / "url").read_text()
-    if verify:
-        page = url
-        html = verified_listing(out, url)
-    else:
-        try:
-            raw, page = fetch(url)
-        except (ValueError, urllib3.exceptions.HTTPError):
-            if urlsplit(url).hostname.startswith("www.amazon.") and re.fullmatch(
-                r"/dp/[A-Z0-9]{10}", urlsplit(url).path
-            ):
-                (out / "stage").write_text("Amazon verification required")
-                return
-            raise
-        html = raw.decode("utf8", "replace")
-        if (
-            urlsplit(url).hostname.startswith("www.amazon.")
-            and re.fullmatch(r"/dp/[A-Z0-9]{10}", urlsplit(url).path)
-            and amazon_challenge(html)
-        ):
-            (out / "stage").write_text("Amazon verification required")
-            return
+    amazon = urlsplit(url).hostname.startswith("www.amazon.") and re.fullmatch(
+        r"/dp/[A-Z0-9]{10}", urlsplit(url).path
+    )
+    if amazon:
+        (out / "stage").write_text("Amazon listing unavailable")
+    raw, page = fetch(url)
+    html = raw.decode("utf8", "replace")
+    if amazon and amazon_challenge(html):
+        raise ValueError("Amazon listing unavailable")
     (out / "stage").write_text("Checking product dimensions")
     data, images = extract(html, page)
     if not data["specs"] or not images:
@@ -261,6 +232,4 @@ def build(out):
 
 
 if __name__ == "__main__":
-    {"lookup": lookup, "verify": lambda out: lookup(out, True), "build": build}[
-        sys.argv[1]
-    ](Path(sys.argv[2]).resolve())
+    {"lookup": lookup, "build": build}[sys.argv[1]](Path(sys.argv[2]).resolve())

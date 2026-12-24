@@ -1,0 +1,135 @@
+{
+  "caseInputs": {
+    "h9": [
+      "NZXT H9 Flow (2025) Black",
+      "https://nzxt.com/products/h9-flow",
+      "https://support.nzxt.com/hc/en-us/articles/37159688790171-H9-Flow-2025-Specs"
+    ],
+    "y70": [
+      "HYTE Y70 Pitch Black",
+      "https://hyte.com/store/y70/cs-hyte-y70-b"
+    ],
+    "torrent": [
+      "Fractal Design Torrent Black TG Light Tint",
+      "https://www.fractal-design.com/products/cases/torrent-series/torrent/torrent-black-tg-light-tint/"
+    ],
+    "nr200p": [
+      "Cooler Master MasterBox NR200P Black",
+      "https://sfcc.coolermaster.com/en-global/products/masterbox-nr200p.html"
+    ],
+    "5000d": [
+      "Corsair 5000D Airflow Black CC-9011210-WW",
+      "https://www.corsair.com/ww/en/p/pc-cases/cc-9011210-ww/5000d-airflow-tempered-glass-mid-tower-atx-pc-case-black-cc-9011210-ww"
+    ]
+  },
+  "initial": {
+    "h9": {
+      "front": "glass",
+      "base": "glass to bottom",
+      "feet": "rectangular",
+      "slats": 0,
+      "slots": 7,
+      "includedFrontFans": 3,
+      "fanSize": 140,
+      "usbA": 2,
+      "usbC": 1,
+      "audio": 1,
+      "grilleColumns": 0,
+      "sideFrontBandPercent": 0,
+      "frontBorderMm": 4
+    },
+    "y70": {
+      "front": "glass",
+      "base": "glass to bottom",
+      "feet": "rectangular",
+      "slats": 0,
+      "slots": 7,
+      "includedFrontFans": 0,
+      "fanSize": 120,
+      "usbA": 2,
+      "usbC": 1,
+      "audio": 1,
+      "grilleColumns": 0,
+      "sideFrontBandPercent": 0,
+      "frontBorderMm": 4
+    },
+    "torrent": {
+      "front": "slot",
+      "base": "glass to bottom",
+      "feet": "rectangular",
+      "slats": 0,
+      "slots": 7,
+      "includedFrontFans": 2,
+      "fanSize": 140,
+      "usbA": 2,
+      "usbC": 1,
+      "audio": 2,
+      "grilleColumns": 11,
+      "sideFrontBandPercent": 6,
+      "frontBorderMm": 12
+    },
+    "nr200p": {
+      "front": "round",
+      "base": "glass to bottom",
+      "feet": "rectangular",
+      "slats": 0,
+      "slots": 3,
+      "includedFrontFans": 0,
+      "fanSize": 120,
+      "usbA": 2,
+      "usbC": 0,
+      "audio": 1,
+      "grilleColumns": 0,
+      "sideFrontBandPercent": 5,
+      "frontBorderMm": 4
+    },
+    "5000d": {
+      "front": "lattice",
+      "base": "glass to bottom",
+      "feet": "rectangular",
+      "slats": 0,
+      "slots": 7,
+      "includedFrontFans": 1,
+      "fanSize": 120,
+      "usbA": 2,
+      "usbC": 1,
+      "audio": 1,
+      "grilleColumns": 14,
+      "sideFrontBandPercent": 4,
+      "frontBorderMm": 22
+    }
+  },
+  "review": {
+    "h9": {
+      "pattern": "glass",
+      "sideVent": "absent",
+      "woodStrips": "unknown",
+      "frontBand": "narrow",
+      "feet": "rectangular",
+      "overall": "needs review"
+    },
+    "y70": {
+      "pattern": "glass",
+      "sideVent": "absent",
+      "woodStrips": "unknown",
+      "frontBand": "narrow",
+      "feet": "rectangular",
+      "overall": "needs review"
+    }
+  },
+  "method": "GPT‑6 read the cached photos and specification excerpts in this conversation. Prior results were visible. Responses were entered into the original schema, without an independent API call or controlled sampling. The two Qwen3-VL runs used local inference. All three used the same cached inputs, validation and renderer. HYTE, Cooler Master and Corsair used assisted sourcing. Counts cover first-pass USB, audio and horizontal slots, excluding mixed HYTE slots. They do not measure visual fidelity.",
+  "urlStudy": [
+    [
+      "Audio interface · 3 photos",
+      "Arturia’s gallery mixes white and black units. The importer picked black front, rear and three-quarter views. Axis order is inferred from the photos and published size.",
+      "The controls, two meter columns and rear ports follow the photos. Compare the input socket, knob edges and metal rings around the outputs.",
+      "Small print and markings are approximate. The published overall size cannot verify connector depths."
+    ],
+    [
+      "Macro pad · 2 photos",
+      "Both photos show a stand. The measured body lies flat, with the stand excluded. The importer interpreted 118 mm as the horizontal span.",
+      "The model kept all 15 color keys. Switch to Revision and choose Top to see why the automatic comparison rejected the second pass.",
+      "The keycaps are squarer and the icons are substitutes. Neither selected photo shows the back clearly, so rear geometry is speculative."
+    ]
+  ]
+}

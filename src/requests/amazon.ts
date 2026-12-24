@@ -10,3 +10,24 @@ export function amazonListing(url: URL) {
   const asin = match[1].toUpperCase();
   return { domain, asin, url: new URL('https://www.' + domain + '/dp/' + asin) };
 }
+
+// Keep the display hint separate from identity. Never use query or referral text.
+export function amazonHint(input: unknown) {
+  if (typeof input !== 'string' || input.length > 8192) return;
+  try {
+    const url = new URL(input);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return;
+    const listing = amazonListing(url);
+    if (!listing) return;
+    const slug = /^\/([^/]+)\/(?:dp|gp\/product|gp\/aw\/d)\//i.exec(url.pathname)?.[1];
+    const text = slug
+      ? decodeURIComponent(slug)
+          .replace(/[-_+]+/g, ' ')
+          .trim()
+      : '';
+    const title = /^[\p{L}\p{N} .,&()]{2,140}$/u.test(text) ? text : undefined;
+    return { asin: listing.asin, domain: listing.domain, title };
+  } catch {
+    return;
+  }
+}

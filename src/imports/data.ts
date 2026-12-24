@@ -7,7 +7,8 @@ export type Asset = DimensionsMm & { id: string; name: string; kind: DeviceKind 
 export type Job = {
   id: string;
   url: string;
-  state: 'verify' | 'looking' | 'confirm' | 'building' | 'ready' | 'failed';
+  hint?: { asin: string; domain: string; title?: string };
+  state: 'looking' | 'confirm' | 'building' | 'ready' | 'failed';
   progress?: string;
   asset?: Asset;
 };

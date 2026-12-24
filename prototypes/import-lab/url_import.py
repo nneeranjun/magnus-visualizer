@@ -1,6 +1,8 @@
 """Local URL-to-GLB experiment. Accept only trusted, reviewed manufacturer hosts."""
 
 import argparse
+import os
+import shutil
 import json
 import re
 import subprocess
@@ -18,6 +20,23 @@ import experience
 from component_review import accept_edit, revise
 
 ROOT = Path(__file__).resolve().parent
+MODEL = os.getenv("MAGNUS_MODEL") or "gpt-6-astra"
+
+
+def codex_command():
+    # Windows npm installs a .cmd shim. Launch its JS entry point without a shell.
+    executable = shutil.which("codex")
+    if not executable:
+        raise FileNotFoundError("Codex CLI missing")
+    cli = Path(executable)
+    if cli.suffix.lower() in {".cmd", ".bat"}:
+        script = cli.parent / "node_modules/@openai/codex/bin/codex.js"
+        if not script.is_file():
+            raise FileNotFoundError("Install the Codex CLI with npm")
+        return ["node", str(script)]
+    return [str(cli)]
+
+
 PAGES = {
     "loupedeck.com",
     "novationmusic.com",
@@ -64,11 +83,11 @@ def infer(folder, prompt, images=()):
     folder.mkdir()
     (folder / "prompt.txt").write_text(prompt)
     cmd = [
-        "codex",
+        *codex_command(),
         "exec",
         "--ignore-user-config",
         "-m",
-        "gpt-6-astra",
+        MODEL,
         "--effort",
         "medium",
         "--ephemeral",
@@ -504,7 +523,7 @@ def review_drawing(out, meta, photos, best, base, scope, *, component_edits=Fals
         except (ValueError, subprocess.SubprocessError) as exc:
             history.append(dict(error=str(exc)[:500], winner=best.name, plan=plan))
     result = dict(
-        model="gpt-6-astra",
+        model=MODEL,
         accepted=best.name,
         glb=str(best.relative_to(out) / "case.glb"),
         visual_status="pass" if verdict and passes(verdict) else "needs_review",

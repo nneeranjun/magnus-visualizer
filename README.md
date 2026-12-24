@@ -1,5 +1,7 @@
 # MAGNUS Studio
 
+**Importer branch** · [Start on Windows](HANDOVER.md) · [Research and comparison gallery](prototypes/import-lab/research/README.md)
+
 [Open the visualizer](https://magnus-visualizer.netlify.app) to plan a Secretlab MAGNUS Pro setup in 3D. Choose from four desk sizes, drag monitors and accessories into position, and open the tray to inspect cable routes.
 
 - Save setups in your browser. Share a link so someone else can preview and clone your layout. Clones are temporary until you choose **Save copy**. Reloading before saving restores your previous workspace.

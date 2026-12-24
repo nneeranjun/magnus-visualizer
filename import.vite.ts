@@ -1,4 +1,4 @@
-import { amazonListing } from './src/requests/amazon';
+import { amazonHint } from './src/requests/amazon';
 import { defineConfig } from 'vite';
 import { randomBytes } from 'node:crypto';
 import { execFile } from 'node:child_process';
@@ -14,35 +14,25 @@ const file = (id: string, name: string) => join(root, id, name);
 const save = (job: Job) => writeFileSync(file(job.id, 'job.json'), JSON.stringify(job));
 const busy = (j: Job) => j.state === 'building' || j.state === 'looking';
 const errors: Record<string, string> = {
-  'Waiting for Amazon verification':
-    'The Amazon window closed or timed out before the matching product loaded. Try again.',
+  'Amazon listing unavailable':
+    'Amazon didn’t provide a readable listing. The link alone can’t verify measurements or photos. Try a different product link.',
   'Unsupported product': 'This trial supports hubs and docks, audio interfaces and laptops.',
   'Laptop too thick': 'This laptop exceeds the stand’s 25.4 mm thickness limit.',
   'Collecting reference photos': 'No usable product photos. Try a different listing.',
   'Checking product dimensions':
     'Couldn’t verify all three dimensions. Try another listing with product measurements.',
 };
-function run(job: Job, action: 'lookup' | 'verify' | 'build') {
+function run(job: Job, action: 'lookup' | 'build') {
   job.state = action !== 'build' ? 'looking' : 'building';
-  job.progress =
-    action === 'verify' ? 'Opening Amazon' : action === 'lookup' ? 'Reading the listing' : 'Building the 3D model';
+  job.progress = action === 'lookup' ? 'Reading the listing' : 'Building the 3D model';
   save(job);
   execFile(
-    'python3',
+    process.env.MAGNUS_PYTHON || (process.platform === 'win32' ? 'python' : 'python3'),
     ['prototypes/import-lab/local_import.py', action, join(root, job.id)],
     { timeout: action === 'lookup' ? 540000 : 1600000 },
     (error, _, stderr) => {
       try {
         if (error) throw error;
-        if (
-          action === 'lookup' &&
-          readFileSync(file(job.id, 'stage'), 'utf8') === 'Amazon verification required'
-        ) {
-          job.state = 'verify';
-          delete job.progress;
-          save(job);
-          return;
-        }
         if (action !== 'build') {
           job.asset = { ...JSON.parse(readFileSync(file(job.id, 'device.json'), 'utf8')), id: job.id };
           job.state = 'confirm';
@@ -52,11 +42,14 @@ function run(job: Job, action: 'lookup' | 'verify' | 'build') {
         console.warn('Import failed', job.id, stderr.slice(-400));
         const stage = file(job.id, 'stage');
         job.state = 'failed';
-        job.progress =
-          action === 'build'
-            ? 'The 3D model failed validation. Try again or use a different listing.'
-            : (existsSync(stage) && errors[readFileSync(stage, 'utf8')]) ||
-              'Couldn’t read this page. Try another public product link.';
+        job.progress = stderr.includes('Codex CLI missing')
+          ? 'Install Codex CLI and sign in. See HANDOVER.md.'
+          : stderr.includes('CalledProcessError') && stderr.includes('codex')
+            ? 'Check Codex sign-in, model access and CLI version. See HANDOVER.md.'
+            : action === 'build'
+              ? 'The 3D model failed validation. Try again or use a different listing.'
+              : (existsSync(stage) && errors[readFileSync(stage, 'utf8')]) ||
+                'Couldn’t read this page. Try another public product link.';
       }
       save(job);
     },
@@ -75,6 +68,7 @@ export default defineConfig({
           const path = file(id, 'job.json');
           if (!existsSync(path)) continue;
           const job: Job = JSON.parse(readFileSync(path, 'utf8'));
+          if (String(job.state) === 'verify') continue;
           if (busy(job))
             Object.assign(job, { state: 'failed', progress: 'Import interrupted. Please try again.' });
           jobs.set(id, job);
@@ -127,12 +121,6 @@ export default defineConfig({
               if (cached) return send(cached);
             }
             if ([...jobs.values()].some(busy)) return send('Another import is already in progress.', 409);
-            if (req.url === '/verify' && jobs.get(input.id)?.state === 'verify') {
-              const current = jobs.get(input.id)!;
-              if (amazonListing(new URL(current.url))?.url.href !== current.url) return send(null, 400);
-              run(current, 'verify');
-              return send(current);
-            }
             if (req.url === '/build' && jobs.get(input.id)?.state === 'confirm') {
               const current = jobs.get(input.id)!;
               run(current, 'build');
@@ -140,7 +128,7 @@ export default defineConfig({
             }
             if (req.url !== '/lookup' || !url) return send('Enter a public HTTPS product link.', 400);
             const id = randomBytes(16).toString('hex');
-            const current: Job = { id, url, state: 'looking' };
+            const current: Job = { id, url, state: 'looking', hint: amazonHint(input.url) };
             mkdirSync(join(root, id));
             writeFileSync(file(id, 'url'), url);
             jobs.set(id, current);
