@@ -1,3 +1,4 @@
+import { parseInstances, type Instance } from './peripherals';
 import { parseDevice, type TableDevice } from './tabletop';
 import { isWebcam, type WebcamId } from './webcams';
 import { themeFor, type CableThemeId } from './cableThemes';
@@ -19,7 +20,7 @@ import { keyboardIds, type DeviceOffset, type KeyboardId } from './desktopDevice
 
 import { foldedTiltLimits, boomLimits, speakers, speakerSpec, type SpeakerModel, type BoomPose, type BoomSide, type SpeakerAim } from './audioAccessories';
 
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 export const STORAGE_KEY = 'magnus-setup-builder.v1';
 export const LIMIT = 80;
 export const views = ['perspective', 'front', 'rear', 'top', 'tray', 'mount'] as const;
@@ -33,6 +34,7 @@ export interface CameraPose {
 
 export interface Setup {
   version: typeof SCHEMA_VERSION;
+  instances?: Instance[];
   catalogVersion: typeof CATALOG_VERSION;
   geometryVersion: typeof GEOMETRY_VERSION;
   deskId: DeskId;
@@ -236,6 +238,8 @@ export function parseSetup(value: unknown): Setup {
   if (keyboardValue !== undefined && !keyboard) throw new Error('This setup contains an invalid keyboard.');
   const mouse = value.version >= 15 ? value.mouse : undefined;
   if (mouse !== undefined && mouse !== true) throw new Error('This setup contains invalid mouse settings.');
+  const instances = value.version >= 26 && value.instances !== undefined ? parseInstances(value.instances) : undefined;
+  if (instances && (laptop || hub || audioInterface || keyboard || mouse)) throw Error('Mixed peripheral formats.');
   const deviceOffset = value.version >= 16 ? value.deviceOffset : undefined;
   if (deviceOffset !== undefined && (!Array.isArray(deviceOffset) || deviceOffset.length !== 2 ||
     deviceOffset.some((coordinate) => typeof coordinate !== 'number' || !Number.isFinite(coordinate)))) {
@@ -310,6 +314,7 @@ export function parseSetup(value: unknown): Setup {
     ...(hub && { hub }),
     ...(laptop && { laptop }),
     ...(audioInterface && { audioInterface }),
+    ...(instances && { instances }),
     ...(deviceOffset && { deviceOffset: deviceOffset as DeviceOffset }),
     ...(boomArm && { boomArm }),
     ...(boomArm && micModel && { micModel: micModel as MicModel }),

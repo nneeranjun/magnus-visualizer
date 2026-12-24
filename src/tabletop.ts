@@ -101,7 +101,7 @@ function keyboardArea(s: Surface): Rect | undefined {
   return { left: x - f.left, right: x + f.right, back: z + dz - f.back, front: z + dz + f.front };
 }
 
-export function footprint(s: Surface, kind: DeviceKind) {
+export function footprint(s: Pick<Surface, DeviceKind>, kind: DeviceKind) {
   if (kind === 'laptop' && s.laptop) return laptopFootprint(s.laptop.model);
   if (kind === 'hub' && s.hub) {
     const { width, depth, height } = tabletop.hub[s.hub.model];
@@ -124,7 +124,7 @@ function area(s: Surface, kind: DeviceKind, [x, z]: DeviceOffset): Rect {
   return { left: x - f.left, right: x + f.right, back: z - f.back, front: z + f.front };
 }
 
-const kinds = ['audioInterface', 'hub', 'laptop'] as const;
+export const kinds = ['audioInterface', 'hub', 'laptop'] as const;
 export type Placement = { position: DeviceOffset; surface: DeviceSurface; y: number };
 
 function defaultPosition(s: Surface, kind: DeviceKind): DeviceOffset {

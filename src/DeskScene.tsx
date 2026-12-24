@@ -39,6 +39,10 @@ interface SceneProps {
   readOnly?: boolean;
   onPick: (target?: Target, index?: number) => void;
   selection?: Target;
+  instanceId?: string;
+  toolbar?: RefObject<HTMLDivElement | null>;
+  mouseSelected?: boolean;
+  onInstance?: (id: string, mouse: boolean) => void;
   selectedScreen: number;
   setup: Setup;
   isolate: boolean;
@@ -252,7 +256,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             </group>
             {setup.magpad && !showJaws && <MagpadScene deskId={setup.deskId}
               design={magpadDesign(setup.deskId, setup.finish, setup.magpad)} />}
-            {!showJaws && (setup.hub || setup.audioInterface || setup.laptop) && <TabletopScene setup={setup}/>}
+            {!showJaws && (setup.hub || setup.audioInterface || setup.laptop || !!setup.instances?.length) && <TabletopScene setup={setup}/>}
             {!showJaws && setup.keyboard && <DesktopDevicesScene deskId={setup.deskId}
               keyboard={setup.keyboard} hasMat={!!setup.magpad} offset={setup.deviceOffset} surface={setup} />}
             <Box size={[desk.width - 82, 25, 145]} at={[0, -32.5, frameZ]} color={colors.frame} />
@@ -296,7 +300,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
           {!isolate && setup.boomArm && <BoomArmScene setup={setup} />}
-          {(setup.hub || setup.audioInterface) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
+          {(setup.hub || setup.audioInterface || setup.instances?.some(d=>d.kind==='hub'||d.kind==='audioInterface')) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
           {setup.speakerStands && <SpeakerCableScene setup={setup} trayOnly={isolate} />}
           {!isolate && setup.speakerStands && <SpeakerMountScene setup={setup} />}
           {setup.magrgb && <MagrgbScene lid={renderedLidAngle} deskId={setup.deskId} mode={setup.magrgb} outlet={rgbOutlet(setup)} />}
@@ -493,7 +497,7 @@ export function cameraFor(view: View, setup: Setup, aspect: number): CameraPose 
   }
 }
 
-function CameraRig({ setup, cameraReset, onCameraChange, frame }: Pick<SceneProps, 'setup' | 'cameraReset' | 'onCameraChange'> & { frame: RefObject<HTMLDivElement | null> }) {
+function CameraRig({ setup, cameraReset, onCameraChange, frame, toolbar }: Pick<SceneProps, 'toolbar' | 'setup' | 'cameraReset' | 'onCameraChange'> & { frame: RefObject<HTMLDivElement | null> }) {
   const { camera, gl, size, invalidate } = useThree();
   const controls = useMemo(() => new OrbitControls(camera), [camera]);
   const latest = useRef(setup);
@@ -510,12 +514,25 @@ function CameraRig({ setup, cameraReset, onCameraChange, frame }: Pick<SceneProp
       position: camera.position.toArray(),
       target: controls.target.toArray(),
     });
+    // Orbit, pan and scroll can emit several changes per gesture.
+    let settle: ReturnType<typeof setTimeout>;
+    const moving = () => {
+      const el = toolbar?.current;
+      if (!el) return;
+      el.dataset.moving = 'true';
+      clearTimeout(settle);
+      settle = setTimeout(() => { delete el.dataset.moving; }, 140);
+    };
+    controls.addEventListener('change', moving);
     controls.addEventListener('end', saveCamera);
     return () => {
+      clearTimeout(settle);
+      if (toolbar?.current) delete toolbar.current.dataset.moving;
+      controls.removeEventListener('change', moving);
       controls.removeEventListener('end', saveCamera);
       controls.dispose();
     };
-  }, [camera, controls, gl, onCameraChange]);
+  }, [camera, controls, gl, onCameraChange, toolbar]);
 
   // Project into a stable area clear of the dock and panels, while allowing
   // orbit and pan across every exposed pixel when the controls are closed.
@@ -557,8 +574,28 @@ function CameraRig({ setup, cameraReset, onCameraChange, frame }: Pick<SceneProp
   return null;
 }
 
-function Selection({ onPick, selection, selectedScreen, setup, isolate, hideDisplays }: SceneProps) {
+function Selection({ onPick, instanceId, toolbar, mouseSelected, onInstance, selection, selectedScreen, setup, isolate, hideDisplays }: SceneProps) {
   const { gl, scene, camera } = useThree();
+  const selectInstance = useRef(onInstance);
+  selectInstance.current = onInstance;
+  const anchor = useMemo(()=>new Vector3(),[]);
+  const selectedBox = useRef<Box3 | null>(null);
+  useFrame(({size})=>{
+    const el = toolbar?.current;
+    const box = selectedBox.current;
+    if (!el || !instanceId || !box || box.isEmpty()) return;
+    box.getCenter(anchor);
+    anchor.y = box.max.y;
+    camera.updateMatrixWorld();
+    anchor.project(camera);
+    // Retain the last good anchor if the camera crosses the product.
+    if (!Number.isFinite(anchor.x+anchor.y+anchor.z) || Math.abs(anchor.z)>1) return;
+    const x = (1+MathUtils.clamp(anchor.x,-1,1))*size.width/2;
+    const y = (1-MathUtils.clamp(anchor.y,-1,1))*size.height/2;
+    const left = Math.round(x)+'px', top = Math.round(y)+'px';
+    if (el.style.getPropertyValue('--anchor-x')!==left) el.style.setProperty('--anchor-x',left);
+    if (el.style.getPropertyValue('--anchor-y')!==top) el.style.setProperty('--anchor-y',top);
+  });
   const callback = useRef(onPick);
   callback.current = onPick;
   useEffect(() => {
@@ -568,6 +605,11 @@ function Selection({ onPick, selection, selectedScreen, setup, isolate, hideDisp
       const ray = new Raycaster();
       ray.setFromCamera(new Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),camera);
       const hit = ray.intersectObject(scene.getObjectByName('desk')!).find(({object})=>object instanceof Mesh && object.visible);
+      let mouse = false;
+      for (let node = hit?.object; node; node = node.parent ?? undefined) {
+        if (node.userData.mousePart) mouse = true;
+        if (node.userData.instanceId && selectInstance.current) return selectInstance.current(node.userData.instanceId, mouse);
+      }
       let index: number | undefined;
       for (let node = hit?.object; node; node = node.parent ?? undefined) {
         if (node.name.startsWith('screen-arm-')) index = Number(node.name.slice(11))-1;
@@ -578,18 +620,29 @@ function Selection({ onPick, selection, selectedScreen, setup, isolate, hideDisp
     });
   },[gl,scene,camera]);
   useEffect(()=>{
-    if (!selection || selection==='desk' || isolate) return;
+    if ((!selection && !instanceId) || selection==='desk' || isolate) return;
     const root = selection==='monitors' ? scene.getObjectByName('screen-arm-'+(selectedScreen+1)) : scene;
-    const names = selection==='monitors' ? ['generic-monitor-housing'] : Object.keys(productNames).filter(name=>productNames[name]===selection);
+    const names = instanceId ? ['peripheral-'+instanceId] : selection==='monitors' ? ['generic-monitor-housing'] : Object.keys(productNames).filter(name=>productNames[name]===selection);
     const helpers = names.flatMap(name => root?.getObjectsByProperty('name', name) ?? []).map(part => {
       const helper = new Box3Helper(new Box3(),0x378aff);
       helper.onBeforeRender = () => { helper.box.setFromObject(part); };
       helper.box.setFromObject(part);
+      if (instanceId) {
+        const target = mouseSelected ? part.getObjectByName('logitech-g-pro-x-superlight-2') : undefined;
+        selectedBox.current = target ? new Box3().setFromObject(target) : helper.box;
+        if (target) helper.onBeforeRender = () => {
+          helper.box.setFromObject(part);
+          selectedBox.current?.setFromObject(target);
+        };
+      }
       scene.add(helper);
       return helper;
     });
-    return ()=>helpers.forEach(helper=>{scene.remove(helper);helper.dispose()});
-  },[selection,selectedScreen,scene,setup,hideDisplays,isolate]);
+    return ()=>{
+      selectedBox.current=null;
+      helpers.forEach(helper=>{scene.remove(helper);helper.dispose()});
+    };
+  },[instanceId,mouseSelected,selection,selectedScreen,scene,setup,hideDisplays,isolate]);
   return null;
 }
 

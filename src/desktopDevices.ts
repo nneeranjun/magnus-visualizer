@@ -92,22 +92,29 @@ export function keyboardLayout(id: KeyboardId) {
   return { keys, knob };
 }
 
-const mouseCenter = (keyboard: KeyboardId) => keyboards[keyboard].width / 2 + 125;
+export const mouseCenter = (keyboard: KeyboardId) => keyboards[keyboard].width / 2 + 125;
 
 export function desktopDevicePlacement(deskId: DeskId, keyboard: KeyboardId) {
   const { front } = deskGeometry(deskId, 0);
   return { z: front - 130, mouseX: mouseCenter(keyboard) };
 }
 
-export function keyboardFootprint(keyboard: KeyboardId) {
+export function mouseFootprint() {
+  const x = (mouseSpec.width * Math.cos(mouseAngle) + mouseSpec.depth * Math.sin(mouseAngle)) / 2;
+  const z = (mouseSpec.depth * Math.cos(mouseAngle) + mouseSpec.width * Math.sin(mouseAngle)) / 2;
+  return { left:x, right:x, back:z, front:z, height:mouseSpec.height };
+}
+
+export function keyboardFootprint(keyboard: KeyboardId, paired = true) {
   const { width, depth, height, angle } = keyboards[keyboard];
   const mouseX = mouseCenter(keyboard);
-  const mx = (mouseSpec.width * Math.cos(mouseAngle) + mouseSpec.depth * Math.sin(mouseAngle)) / 2;
-  const mz = (mouseSpec.depth * Math.cos(mouseAngle) + mouseSpec.width * Math.sin(mouseAngle)) / 2;
+  const {right: mx, front: mz} = mouseFootprint();
+  const top = height + depth * Math.tan(angle * Math.PI / 180) + 12;
+  if (!paired) return {left:width/2, right:width/2, front:depth/2, back:depth/2, height:top};
   return {
     left: width / 2, right: mouseX + mx,
     back: Math.max(depth / 2, mz - mouseZ), front: Math.max(depth / 2, mouseZ + mz),
-    height: Math.max(mouseSpec.height, height + depth * Math.tan(angle * Math.PI / 180) + 12),
+    height: Math.max(mouseSpec.height, top),
   };
 }
 
