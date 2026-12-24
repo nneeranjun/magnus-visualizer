@@ -13,7 +13,7 @@ import { magpadPreview } from './magpad';
 
 const keyColors = ['#46494e', '#282c31', '#a43b43'].map((color) => new Color(color));
 
-function Keyboard({ id }: { id: KeyboardId }) {
+export function Keyboard({ id }: { id: KeyboardId }) {
   const { width, depth, height, angle } = keyboards[id];
   const lean = angle * Math.PI / 180;
   const rise = depth * Math.tan(lean);
@@ -127,7 +127,7 @@ function mouseShell() {
   return geometry;
 }
 
-function Mouse() {
+export function Mouse() {
   const shell = useMemo(mouseShell, []);
   const badge = useMemo(() => {
     const canvas = document.createElement('canvas');
@@ -144,7 +144,7 @@ function Mouse() {
   }, []);
   useEffect(() => () => shell.dispose(), [shell]);
   useEffect(() => () => badge.dispose(), [badge]);
-  return <group name="logitech-g-pro-x-superlight-2">
+  return <group name="logitech-g-pro-x-superlight-2" userData={{mousePart:true}}>
     <mesh geometry={shell} castShadow receiveShadow>
       <meshStandardMaterial color="#292c31" roughness={0.61} />
     </mesh>
@@ -182,14 +182,21 @@ function Mouse() {
   </group>;
 }
 
+export function KeyboardPair({ keyboard, deskId }: { keyboard: KeyboardId; deskId: DeskId }) {
+  const { mouseX } = desktopDevicePlacement(deskId, keyboard);
+  return <>
+    <Keyboard key={keyboard} id={keyboard} />
+    <group position={[mm(mouseX), 0, mm(mouseZ)]} rotation-y={mouseAngle}><Mouse /></group>
+  </>;
+}
+
 export default function DesktopDevicesScene({ deskId, keyboard, hasMat, offset, surface }: {
   deskId: DeskId; keyboard: KeyboardId; hasMat: boolean; offset?: DeviceOffset; surface: Pick<Setup, 'monitors' | 'magpad' | 'riser'>;
 }) {
-  const { z, mouseX } = desktopDevicePlacement(deskId, keyboard);
+  const { z } = desktopDevicePlacement(deskId, keyboard);
   const [x, dz] = clampDeviceOffset(deskId, keyboard, offset, surface);
   return <group position={[mm(x), mm(hasMat ? magpadPreview.thickness : 0), mm(z + dz)]}
     userData={{ dragSection: 'desktop-devices' }}>
-    <Keyboard key={keyboard} id={keyboard} />
-    <group position={[mm(mouseX), 0, mm(mouseZ)]} rotation-y={mouseAngle}><Mouse /></group>
+    <KeyboardPair keyboard={keyboard} deskId={deskId} />
   </group>;
 }

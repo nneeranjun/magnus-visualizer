@@ -1,5 +1,7 @@
+import { DeviceToolbar, PeripheralCatalog, usePeripherals } from './panels/PeripheralCatalog';
+import { verticalStand } from './tabletopLaptop';
+import { productSpec } from './peripherals';
 import { fitMonitorResize } from './monitorResize';
-import { tabletop } from './tabletop';
 import { ProductCard } from './panels/ProductCard';
 import { peripheralPatch, PeripheralDetails, peripheralLabels } from './panels/PeripheralDetails';
 import { adapter, webcams } from './webcams';
@@ -31,7 +33,6 @@ import { hasCables, powerStripSpec, rgbOutlet } from './powerStrip';
 import { acceptsErgoArch, ergoArchSpec } from './ergoArch';
 import { magrgbColors, magrgbGeometry, magrgbSpec, type MagrgbColor } from './magrgb';
 import { cableKitSpec } from './cableKit';
-import { keyboards, mouseSpec } from './desktopDevices';
 import { boomRearSlots, boomSpec, defaultBoomPose, speakers, type SpeakerModel, speakerMounts, speakerSpec, type BoomSide } from './audioAccessories';
 import { riserPlacement, riserSpec } from './riser';
 import { fitOnInstalledRiser, fitRiser } from './riserFit';
@@ -82,6 +83,8 @@ export default function App() {
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [panel, setPanel] = useState<Panel | undefined>('desk');
+  const toolbar = useRef<HTMLDivElement>(null);
+  const editor = usePeripherals(panel==='peripherals' && !sidebarCollapsed);
   const [saveRequest, setSaveRequest] = useState(0);
   const [picked, setPicked] = useState<Target>();
   const {past,future} = useHistory();
@@ -98,6 +101,7 @@ export default function App() {
     }
     setBrowsingLayouts(false);
     if (next) setSidebarCollapsed(false);
+    if (next !== 'peripherals') editor.select('');
     setPanel(next);
     setSaveRequest(0);
     setPicked(undefined);
@@ -106,6 +110,7 @@ export default function App() {
     if(next!=='monitors') setMonitorDragMode('position');
   }
   function undo(redo=false) {
+    editor.select('');
     travel(redo?'future':'past');
     setMovementStatus('');
     setSnapStatus('');
@@ -319,6 +324,7 @@ export default function App() {
       const hit = checkChange(current, { ...current, monitors, riser: undefined });
       if (!hit) change({
         riser: undefined, monitors,
+        instances:current.instances?.map(d=>d.surface ? {...d,position:undefined,surface:undefined} : d),
         ...(current.laptop?.surface === 'riser' && { laptop: { model: current.laptop.model } }),
         ...(current.hub?.surface === 'riser' && { hub: { model: current.hub.model } }),
         ...(current.audioInterface?.surface === 'riser' && { audioInterface: { model: current.audioInterface.model } }),
@@ -427,6 +433,7 @@ export default function App() {
   }
 
   function loadSetup(setup: Setup, mode?: 'clone') {
+    editor.select('');
     load(setup, mode);
     setSetupLoad((count) => count + 1);
     setMovementStatus('');
@@ -479,7 +486,7 @@ export default function App() {
   const saveAdjustment = useCallback((before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide) => {
     const current = useStore.getState().active;
     if (current.monitors !== before.monitors || current.cover !== before.cover || current.height !== before.height ||
-        current.laptop !== before.laptop || current.hub !== before.hub || current.audioInterface !== before.audioInterface ||
+        current.instances !== before.instances || current.laptop !== before.laptop || current.hub !== before.hub || current.audioInterface !== before.audioInterface ||
         current.riser !== before.riser || current.hanger !== before.hanger || current.deviceOffset !== before.deviceOffset ||
         current.boomX !== before.boomX || current.boomPose !== before.boomPose || current.speakerAim !== before.speakerAim ||
         current.speakerPositions !== before.speakerPositions ||
@@ -558,6 +565,7 @@ export default function App() {
           <div className="panel-title">
             {selectedAccessory && <button aria-label="Back" onClick={()=>open(category as Section)}><ChevronLeft/></button>}
             <h2>{panelTitle}</h2>
+            {panel==='peripherals' && <small className="peripheral-total">{editor.items.length} on desk</small>}
             <button aria-label="Close panel" onClick={()=>open()}><X/></button>
           </div>
           <div className="panel-body" key={panel}>
@@ -627,7 +635,8 @@ export default function App() {
               </div>}
               </div>}
             </div>
-            {(panel==='accessories'||panel==='lighting'||panel==='peripherals') &&
+            {panel==='peripherals' && !sidebarCollapsed && <PeripheralCatalog editor={editor}/>}
+            {(panel==='accessories'||panel==='lighting') &&
               <div className="products">
                 {accessories.filter(item => categories[item.id] === panel).map(item =>
                   <ProductCard key={item.id} {...item} open={() => open(item.id)} setInstalled={setInstalled[item.id]} />)}
@@ -827,7 +836,7 @@ export default function App() {
                   <li>Drag the tray lid to open or close it.</li>
                   {riser && !isolate && <li>Drag the riser along the rear edge.</li>}
                   {hanger && !isolate && <li>Drag the headphone hanger along an edge or around a front corner to switch rails.</li>}
-                  {!isolate && active.keyboard && <li>Drag the keyboard or mouse to move them together across the desktop.</li>}
+                  {!isolate && active.instances?.some(d=>d.kind==='keyboardMouse') && <li>Drag the keyboard or mouse to move them together across the desktop.</li>}
                   {!isolate && !!monitors.screens.length && (monitorDragMode === 'fine'
                     ? <li>Drag a clamp to slide it, an arm link to adjust its joint, or a screen to aim it. Drag a green corner to rotate the screen.</li>
                     : <li>Drag an arm or clamp to slide the mount. Hold Shift before dragging a screen to skip snapping.</li>)}
@@ -876,19 +885,17 @@ export default function App() {
             <summary>Monitor cable routing and sources</summary>
             <p className="secondary">The preview traces one {monitorCableSpec.diameter} mm power cable per monitor through its arm guides to an AC socket on the strip. With a PC mounted, separate display leads run through both arm guides to the graphics card. Secretlab recommends at least 1.8 m for a mounted PC, 2 m with a riser and 2.3 m for upper-row displays. Connector positions, the drop over the rear tray lip, bends and slack are estimated. <a href={monitorCableSpec.armGuide} target="_blank" rel="noreferrer">Arm routing guide</a> · <a href={monitorCableSpec.verticalGuide} target="_blank" rel="noreferrer">Vertical Stand guide</a> · <a href={monitorCableSpec.deskGuide} target="_blank" rel="noreferrer">Desk routing guide</a></p>
           </details>}
-          {[active.hub && tabletop.hub[active.hub.model],
-            active.audioInterface && tabletop.audioInterface[active.audioInterface.model]].map(item => item &&
+          {editor.items.some(item=>item.kind==='laptop') && <details>
+            <summary>{verticalStand.name}</summary>
+            <p className="secondary">{verticalStand.width} × {verticalStand.depth} × {verticalStand.height} mm. <a href={verticalStand.source} target="_blank" rel="noreferrer">Stand specifications</a></p>
+          </details>}
+          {[...new Set(editor.items.map(productSpec))].map(item =>
             <details key={item.name}>
               <summary>{item.name}</summary>
-              <p className="secondary">{item.width} × {item.depth} × {item.height} mm (W × D × H). {item.note} Cable routing into the tray is simulated. <a href={item.source} target="_blank" rel="noreferrer">Specifications</a></p>
+              <p className="secondary">{item.width} × {item.depth} × {item.height} mm (W × D × H).
+                {'note' in item ? item.note : 'Contour and control details are estimated.'}
+                {' '}<a href={item.source} target="_blank" rel="noreferrer">Specifications</a></p>
             </details>)}
-          {active.keyboard && <details>
-            <summary>Keyboard and mouse dimensions</summary>
-            {active.keyboard && <p className="secondary">{keyboards[active.keyboard].name}, {keyboards[active.keyboard].width} × {keyboards[active.keyboard].depth} mm.
-              Keycap profiles and case details are estimated from product references. <a href={keyboards[active.keyboard].source} target="_blank" rel="noreferrer">Keychron specifications</a></p>}
-            {active.mouse && <p className="secondary">{mouseSpec.name}, {mouseSpec.width} × {mouseSpec.depth} × {mouseSpec.height} mm.
-              The shell contours and controls are estimated from product views. <a href={mouseSpec.source} target="_blank" rel="noreferrer">Logitech specifications</a></p>}
-          </details>}
           {hasMonitor && active.cableKit && <details>
             <summary>Cable anchor and sheath dimensions</summary>
             <p className="secondary">The preview uses 25.7 × 25.7 × 11 mm anchors and a 265 × 58.7 × 16.8 mm leg sheath.
@@ -986,7 +993,10 @@ export default function App() {
             <div className="scene">
               <ViewportBoundary>
                 <Suspense fallback={<div className="scene-message">Loading 3D preview…</div>}>
-                  <DeskScene modelRef={modelRef} selection={picked} selectedScreen={selectedScreen} onPick={(target,index)=>{
+                  <DeskScene modelRef={modelRef} toolbar={toolbar} mouseSelected={editor.part?.kind==='mouse'} instanceId={editor.selected?.id}
+                    onInstance={(id,mouse)=>{setPicked(undefined);editor.select(id,mouse);}} selection={picked} selectedScreen={selectedScreen} onPick={(target,index)=>{
+                      if (editor.selected && (!target || target === 'desk')) { editor.select(''); return; }
+                      editor.select('');
                       if (sidebarCollapsed || target !== panel) open(target);
                       setPicked(target);
                       if (target === 'monitors') {
@@ -1000,6 +1010,8 @@ export default function App() {
                     onContact={reportContact} onLidMoving={reportLidMoving} />
                 </Suspense>
               </ViewportBoundary>
+              {!isolate && !showJaws && editor.selected && <DeviceToolbar editor={editor} anchor={toolbar}/>}
+              {editor.error && <div role="alert" className="device-warning">{editor.error}</div>}
               {(visibleView === 'tray' || visibleView === 'mount' || hideDisplays) && <div className="scene-tools">
                 {visibleView === 'tray' && <button type="button" className="button" aria-pressed={isolate}
                   onClick={showIsolation}>{isolate ? 'Show full desk' : 'Isolate tray'}</button>}

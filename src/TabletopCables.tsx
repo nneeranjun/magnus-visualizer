@@ -7,12 +7,12 @@ import { tabletopCableRoutes } from './tabletopCableRoutes';
 export default function TabletopCables({ setup, trayOnly }: { setup: Setup; trayOnly: boolean }) {
   const routes = useMemo(() => tabletopCableRoutes(setup), [setup]);
   return <group name="tabletop-cable-routing">
-    {routes.map(({ kind, radius, port, path, inside }) => {
+    {routes.map(({ kind, key, angle, radius, port, path, inside }) => {
       const end = inside[inside.length - 1];
       const isPower = kind === 'hub';
-      return <group key={kind} name={isPower ? 'dock-dc-lead' : 'audio-interface-usb-lead'}>
+      return <group key={key} name={isPower ? 'dock-dc-lead' : 'audio-interface-usb-lead'}>
         <CableTube path={trayOnly ? inside : path} radius={radius} color={isPower ? '#35373b' : '#44474e'} />
-        {!trayOnly && <mesh position={[mm(port.x), mm(port.y), mm(port.z - 5)]} castShadow raycast={() => null}>
+        {!trayOnly && <mesh rotation-y={angle} position={[mm(port.x - 5*Math.sin(angle)), mm(port.y), mm(port.z - 5*Math.cos(angle))]} castShadow raycast={() => null}>
           <boxGeometry args={[mm(isPower ? 7 : 10), mm(6), mm(10)]} />
           <meshStandardMaterial color="#282a2f" />
         </mesh>}

@@ -1,3 +1,4 @@
+import { migratePeripherals } from './peripherals';
 import { create } from 'zustand';
 import type { DeskId } from './catalog';
 import { chooseDesk, LIMIT, readLibrary, setupName, STORAGE_KEY, type Library, type Setup } from './setup';
@@ -22,13 +23,14 @@ try {
   storageAvailable = false;
 }
 
+const library = readLibrary(raw);
 export const useStore = create<Store>((set, get) => ({
-  ...readLibrary(raw),
+  ...library, active:migratePeripherals(library.active),
   storageAvailable,
   change: (update) => set(({ active }) => ({ active: { ...active, ...update } })),
   selectDesk: (id) => set(({ active }) => ({ active: chooseDesk(active, id) })),
   load: (active, mode) => set(state => ({
-    active: { ...active },
+    active: { ...migratePeripherals(active) },
     retained: mode === 'clone' ? state.retained ?? state.active : undefined,
   })),
   save: (input, setup) => {

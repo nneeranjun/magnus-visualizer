@@ -1,3 +1,6 @@
+import { placements, type Instance, type Product } from './peripherals';
+import { KeyboardPair, Keyboard, Mouse } from './DesktopDevicesScene';
+import { mouseAngle, type KeyboardId } from './desktopDevices';
 import { Shell, Disc, Ring, Mark, black, silver, pale, graphite } from './DeviceParts';
 import DeskLaptopScene from './DeskLaptopScene';
 import ThunderboltHub from './ThunderboltHub';
@@ -214,10 +217,29 @@ function Interface({ model }: { model: keyof typeof tabletop.audioInterface }) {
   );
 }
 
+export function PeripheralModel({item:d,deskId}: {item:Product | Instance;deskId:Setup['deskId']}) {
+  switch(d.kind) {
+    case 'keyboardMouse': return <group scale={1000}><KeyboardPair deskId={deskId} keyboard={d.model as KeyboardId}/></group>;
+    case 'keyboard': return <group scale={1000}><Keyboard key={d.model} id={d.model as KeyboardId}/></group>;
+    case 'mouse': return <group scale={1000} rotation-y={mouseAngle}><Mouse/></group>;
+    case 'laptop': return <DeskLaptopScene model={d.model as keyof typeof tabletop.laptop}/>;
+    case 'hub': return <ThunderboltHub model={d.model as keyof typeof tabletop.hub}/>;
+    case 'audioInterface': return <Interface model={d.model as keyof typeof tabletop.audioInterface}/>;
+  }
+}
+
 export default function TabletopScene({ setup }: { setup: Setup }) {
+  const placed = placements(setup);
   const { hub, audioInterface, laptop } = devicePositions(setup);
   return (
     <group scale={0.001}>
+      {setup.instances?.map((item,index)=>{
+        const p = placed.get(item.id);
+        return p && <group key={item.id} name={'peripheral-'+item.id} position={[p.position[0],p.y,p.position[1]]}
+          rotation-y={(item.turns ?? 0)*Math.PI/2} userData={{dragSection:'peripheral',dragIndex:index,instanceId:item.id}}>
+          <PeripheralModel item={item} deskId={setup.deskId}/>
+        </group>;
+      })}
       {laptop && setup.laptop && (
         <group name="desk-laptop" position={[laptop.position[0], laptop.y, laptop.position[1]]} userData={{ dragSection: 'laptop' }}>
           <DeskLaptopScene model={setup.laptop.model} />
