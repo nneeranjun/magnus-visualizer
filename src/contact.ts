@@ -15,7 +15,7 @@ import { casterRise } from './casters';
 import { laptopHinge, laptopParts, laptopPreview } from './laptop';
 import type { Point, Setup } from './setup';
 
-type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
+type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions' | 'speakerEdgePreview'>;
 type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'head' | 'clamp' | 'accessory';
 type Axes = [Vector3, Vector3, Vector3];
 
@@ -301,7 +301,7 @@ function boomBodies(model: Model) {
   return bodies;
 }
 
-type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
+type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions' | 'speakerEdgePreview'>;
 
 function speakerBodies(model: SpeakerGeometry) {
   if (!model.speakerStands) return [];
@@ -356,6 +356,10 @@ export function contacts(model: Model) {
     if (penetration <= contactTolerance) return;
     const key = [first, second].sort().join('|');
     if ((found.get(key)?.depth ?? 0) < penetration) found.set(key, { first, second, depth: penetration });
+  }
+  // A pinned pair cannot slide around another clamp or riser during a move.
+  if (model.speakerStands && model.speakerEdgePreview && !speakerMounts(model).length) {
+    record('speaker clamp', 'rear-edge hardware', 1);
   }
   for (const a of pcBodies) {
     record(a.name, 'floor', a.bounds.y - a.center.y - floorDepth);
@@ -700,7 +704,7 @@ export function guardBoomSlide(model: Model, requested: number) {
 
 export function guardSpeakerSlide(model: Model, index: number, requested: number) {
   const mounts = speakerMounts(model);
-  if (mounts.length !== 2) return { positions: model.speakerPositions, hit: undefined };
+  if (model.speakerEdgePreview || mounts.length !== 2) return { positions: model.speakerPositions, hit: undefined };
   const positions: [number, number] = [mounts[0].x, mounts[1].x];
   const outer = Math.floor(getDesk(model.deskId).width / 2 - speakerSpec.width / 2 - 3);
   const inner = speakerSpec.width / 2 + 3;

@@ -150,10 +150,10 @@ export default function App() {
   const rgbStrip = magrgbGeometry(deskId);
   const hasLaptop = monitors.screens.some((screen) => screen.laptop);
   const laptopOnly = monitors.preset === 'single' && hasLaptop;
-  const speakerFits = useMemo(() => speakerMounts({ deskId, monitors, riser, speakerPositions: active.speakerPositions }).length === 2,
-    [deskId, monitors, riser, active.speakerPositions]);
-  const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, speakerStands: active.speakerStands, speakerPositions: active.speakerPositions }).length > 0,
-    [deskId, monitors, riser, active.speakerStands, active.speakerPositions]);
+  const speakerFits = useMemo(() => speakerMounts({ deskId, monitors, riser, speakerEdgePreview: active.speakerEdgePreview, speakerPositions: active.speakerPositions }).length === 2,
+    [deskId, monitors, riser, active.speakerPositions, active.speakerEdgePreview]);
+  const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, speakerStands: active.speakerStands, speakerEdgePreview: active.speakerEdgePreview, speakerPositions: active.speakerPositions }).length > 0,
+    [deskId, monitors, riser, active.speakerStands, active.speakerPositions, active.speakerEdgePreview]);
   const accessories: { id: AccessoryId; label: string; installed: boolean; available: boolean; icon?: typeof Keyboard }[] = [
     { id: 'keyboardMouse', label: peripheralLabels.keyboardMouse, installed: !!active.keyboard, available: true, icon: peripheralIcons.keyboardMouse },
     { id: 'laptop', label: peripheralLabels.laptop, installed: !!active.laptop, available: true, icon: peripheralIcons.laptop },
@@ -203,10 +203,10 @@ export default function App() {
     audioInterface: enabled => change(peripheralPatch('audioInterface', enabled)),
   };
   const riserX = riser && Math.round(riserPlacement(deskId, riser.x).x);
-  const { boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions } = active;
+  const { boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions, speakerEdgePreview } = active;
   const existingContact = useMemo(() =>
-    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
-  [deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
+    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions, speakerEdgePreview })[0],
+  [deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions, speakerEdgePreview]);
   const status = movementStatus || (existingContact && (
     'Existing overlap between ' + existingContact.first + ' and ' + existingContact.second + '. Move them apart.'
   )) || (rgbStrip && active.magrgb && rgbOutlet(active) === undefined
@@ -252,7 +252,7 @@ export default function App() {
   function toggleSpeakers(enabled: boolean) {
     if (!lidAtRest()) return;
     const current = useStore.getState().active;
-    const update = { speakerModel: undefined, speakerStands: enabled ? true as const : undefined, speakerAim: undefined, speakerPositions: undefined };
+    const update = { speakerModel: undefined, speakerEdgePreview: undefined, speakerStands: enabled ? true as const : undefined, speakerAim: undefined, speakerPositions: undefined };
     const hit = checkChange(current, { ...current, ...update });
     if (!hit) change(update);
     reportContact(hit);
@@ -803,6 +803,16 @@ export default function App() {
                     {Object.entries(speakers).map(([id, spec]) => <option key={id} value={id}>{spec.name}</option>)}
                   </select>
                 </label>}
+                {active.speakerStands && <div className="accessory-detail-options">
+                  <label><input type="checkbox" checked={!!active.speakerEdgePreview} onChange={event => {
+                    if (!lidAtRest()) return;
+                    const update = { speakerEdgePreview: event.target.checked ? true as const : undefined };
+                    const hit = checkChange(active, { ...active, ...update });
+                    if (!hit) change(update);
+                    reportContact(hit);
+                  }} /> Preview clamps 4″ from each side</label>
+                  {active.speakerEdgePreview && <small className="secondary">Each outer clamp edge is fixed 4″ from the desk side. This preview ignores estimated tray hinge clearance. Check fit before installing.</small>}
+                </div>}
                 {!speakerFits && <small className="secondary">The current setup leaves too little clear rear-edge mounting space for both stands.</small>}
               </div>
               <div {...accessoryPanel('casters')}>
