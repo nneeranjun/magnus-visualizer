@@ -1,7 +1,13 @@
 import { Shell, Disc, Ring, Mark, black, silver, pale, graphite } from './DeviceParts';
 import DeskLaptopScene from './DeskLaptopScene';
 import ThunderboltHub from './ThunderboltHub';
+import EvoCase from './EvoCase';
+import MidTowerCase from './MidTowerCase';
+import { useMemo } from 'react';
+import { BoxGeometry, EdgesGeometry } from 'three';
 import { devicePositions, tabletop, dialProjection, interfaceUsbX, scarlettRearRim } from './tabletop';
+import type { DeskSpace } from './deskSpaces';
+import { surfaceHeight } from './surfacePlacement';
 import type { Setup } from './setup';
 
 function Jack({ x, y, xlr = false }: { x: number; y: number; xlr?: boolean }) {
@@ -214,8 +220,69 @@ function Interface({ model }: { model: keyof typeof tabletop.audioInterface }) {
   );
 }
 
+// Anker 737 MagGo 3-in-1 Station. Only its overall size is published; the stand, pads and the phone and watch on it are estimated.
+function Charger() {
+  const { width: w, depth: d } = tabletop.charger.anker737;
+  const back = -d / 2 + 16;
+  // Every part rests on the one below it: base 0–18 mm, column 18–97 mm, watch arm and puck on the column top.
+  return (
+    <group>
+      <Shell at={[0, 9, 0]} size={[w, 18, d]} r={8} color="#2b2d31" />
+      <Disc at={[w / 2 - 30, 18.6, d / 2 - 30]} r={22} h={1.2} color="#3a3c41" />
+      <Shell at={[-12, 57.5, back]} size={[34, 79, 24]} r={9} color="#2b2d31" />
+      <Shell at={[14, 92, back]} size={[30, 10, 20]} r={4} color="#2b2d31" />
+      <Disc at={[30, 101, back]} r={15} h={8} color="#3a3c41" />
+      <Shell at={[30, 110.5, back]} size={[40, 11, 34]} r={5} color="#1a1b1e" />
+      <group position={[-12, 90, back + 12]} rotation-x={-0.1}>
+        <Disc at={[0, 0, 4]} r={28} h={8} axis="z" color="#2b2d31" />
+        <Shell at={[0, 5, 12.2]} size={[71.5, 147, 8.3]} r={9} color="#4a4d55" metal={0.4} />
+        <Shell at={[0, 5, 16.5]} size={[66, 141, 0.4]} r={0.2} color="#0b0c0f" />
+      </group>
+    </group>
+  );
+}
+
+// Aluminium enclosure with a dark foot. Ports and vents are estimated from Apple's product images.
+function Mac({ model }: { model: keyof typeof tabletop.mac }) {
+  const { width: w, depth: d, height: h } = tabletop.mac[model];
+  const studio = model === 'studio';
+  return (
+    <group>
+      <Shell at={[0, 2, 0]} size={[w - 16, 4, d - 16]} r={1.5} color="#1d1e21" />
+      <Shell at={[0, 4 + (h - 4) / 2, 0]} size={[w, h - 4, d]} r={studio ? 14 : 18} color="#d4d6d9" metal={0.75} />
+      {studio && [-1, 1].map((side) => <Shell key={side} at={[side * 62, 20, d / 2]} size={[8, 3, 1]} r={1} color="#2a2b2e" />)}
+      {studio && <Shell at={[60, 20, d / 2]} size={[24, 2, 1]} r={0.8} color="#2a2b2e" />}
+      {!studio && [-1, 1].map((side) => <Shell key={side} at={[side * 12 - 30, 22, d / 2]} size={[9, 3.4, 1]} r={1.2} color="#2a2b2e" />)}
+      <Disc at={[w / 2 - (studio ? 18 : 14), studio ? 20 : 22, d / 2 + 0.3]} r={1.1} h={0.6} axis="z" color="#f4f4f4" />
+    </group>
+  );
+}
+
+function Space({ space, index, y }: { space: DeskSpace; index: number; y: number }) {
+  const zone = space.kind === 'zone';
+  const h = zone ? 1 : space.height;
+  const box = useMemo(() => new BoxGeometry(space.width, h, space.depth), [space.width, h, space.depth]);
+  const edges = useMemo(() => new EdgesGeometry(box), [box]);
+  return (
+    <group name={'desk-space-' + index} position={[space.position[0], y + h / 2, space.position[1]]}
+      userData={{ dragSection: 'space', dragIndex: index }}>
+      <mesh geometry={box}>
+        <meshStandardMaterial color={zone ? '#3fa66b' : '#8c95a6'} transparent opacity={0.5} depthWrite={false} />
+      </mesh>
+      <lineSegments geometry={edges} raycast={() => null}>
+        <lineBasicMaterial color={zone ? '#2f8a56' : '#4c5568'} />
+      </lineSegments>
+    </group>
+  );
+}
+
+function Spaces({ setup }: { setup: Setup }) {
+  const y = surfaceHeight(setup, 'desk');
+  return <>{setup.spaces?.map((space, index) => <Space key={index} space={space} index={index} y={y} />)}</>;
+}
+
 export default function TabletopScene({ setup }: { setup: Setup }) {
-  const { hub, audioInterface, laptop } = devicePositions(setup);
+  const { hub, audioInterface, laptop, charger, pc, mac } = devicePositions(setup);
   return (
     <group scale={0.001}>
       {laptop && setup.laptop && (
@@ -237,6 +304,27 @@ export default function TabletopScene({ setup }: { setup: Setup }) {
           <Interface model={setup.audioInterface.model} />
         </group>
       )}
+      {charger && setup.charger && (
+        <group name="charger" position={[charger.position[0], charger.y, charger.position[1]]} userData={{ dragSection: 'charger' }}>
+          <Charger />
+        </group>
+      )}
+      {pc && setup.pc && (
+        <group name="desk-pc" position={[pc.position[0], pc.y, pc.position[1]]} userData={{ dragSection: 'pc' }}>
+          {/* The case models convert millimetres to metres themselves, so undo this group's millimetre scale. */}
+          <group scale={1000}>
+            {setup.pc.model === 'o11d-evo'
+              ? <EvoCase at={[0, tabletop.pc[setup.pc.model].height / 2, 0]} finish={setup.finish} />
+              : <MidTowerCase model={setup.pc.model} at={[0, tabletop.pc[setup.pc.model].height / 2, 0]} finish={setup.finish} />}
+          </group>
+        </group>
+      )}
+      {mac && setup.mac && (
+        <group name="desk-mac" position={[mac.position[0], mac.y, mac.position[1]]} userData={{ dragSection: 'mac' }}>
+          <Mac model={setup.mac.model} />
+        </group>
+      )}
+      <Spaces setup={setup} />
     </group>
   );
 }
