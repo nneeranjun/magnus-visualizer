@@ -69,6 +69,7 @@ export interface Setup {
   boomReturnPose?: BoomPose;
   speakerAim?: [SpeakerAim, SpeakerAim];
   speakerStands?: true;
+  speakerEdgePreview?: true;
   speakerModel?: SpeakerModel;
   speakerPositions?: [number, number];
   armFinish?: Finish;
@@ -266,6 +267,9 @@ export function parseSetup(value: unknown): Setup {
   if (ergoArchHeight !== undefined && !within(ergoArchHeight, -ergoArchSpec.heightTravel, ergoArchSpec.heightTravel)) {
     throw new Error('This setup has an invalid monitor light height.');
   }
+  if (value.speakerEdgePreview !== undefined && value.speakerEdgePreview !== true) {
+    throw new Error('This setup has an invalid speaker edge preview.');
+  }
   const speakerPositions = value.version >= 19 ? value.speakerPositions : undefined;
   if (speakerPositions !== undefined && (!Array.isArray(speakerPositions) || speakerPositions.length !== 2 ||
     !within(speakerPositions[0], -1000, 0) || !within(speakerPositions[1], 0, 1000))) {
@@ -318,6 +322,7 @@ export function parseSetup(value: unknown): Setup {
     ...(boomArm && boomPose !== undefined && boomReturnPose !== undefined && { boomReturnPose: boomReturnPose as BoomPose }),
     ...(speakerStands && speakerAim && { speakerAim: speakerAim as [SpeakerAim, SpeakerAim] }),
     ...(speakerStands && { speakerStands }),
+    ...(speakerStands && value.speakerEdgePreview === true && { speakerEdgePreview: true as const }),
     ...(speakerStands && speakerModel && { speakerModel: speakerModel as SpeakerModel }),
     ...(speakerStands && speakerPositions && { speakerPositions: speakerPositions as [number, number] }),
     ...(armFinish && { armFinish }),

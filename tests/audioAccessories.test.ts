@@ -1,4 +1,5 @@
-import { guardSpeakerSlide } from '../src/contact';
+import { checkChange, guardSpeakerSlide } from '../src/contact';
+import { shareHash, sharedSetup } from '../src/sharing/links';
 import { makeLayout } from '../src/monitors';
 import { describe, expect, it } from 'vitest';
 import { boomMount, boomPoints, boomRearSlots, boomSpec, desktopSpeakerGeometry, desktopSpeakerSpec, nearestRearSlot, speakerMounts, speakerSpec } from '../src/audioAccessories';
@@ -7,6 +8,33 @@ import { deskGeometry, trayGeometry } from '../src/geometry';
 import { defaultSetup, parseSetup } from '../src/setup';
 
 describe('Audio accessories', () => {
+  it.each(['magnus-pro', 'magnus-pro-xl'] as const)('previews a four-inch clamp gap on %s', deskId => {
+    const setup = parseSetup({ ...defaultSetup, deskId, speakerStands: true, speakerEdgePreview: true });
+    const pair = speakerMounts(setup);
+    expect(pair).toHaveLength(2);
+    for (const { x } of pair) {
+      expect(getDesk(deskId).width / 2 - Math.abs(x) - speakerSpec.clampWidth / 2).toBeCloseTo(101.6);
+    }
+    expect(guardSpeakerSlide(setup, 0, -400).positions).toBeUndefined();
+  });
+
+  it('round-trips preview mode and restores manual positions when disabled', () => {
+    const manual = parseSetup({ ...defaultSetup, speakerStands: true, speakerPositions: [-450, 460] });
+    const preview = sharedSetup(shareHash({ ...manual, speakerEdgePreview: true }))!;
+    expect(preview.speakerEdgePreview).toBe(true);
+    expect(speakerMounts(preview)).not.toEqual(speakerMounts(manual));
+    expect(speakerMounts({ ...preview, speakerEdgePreview: undefined })).toEqual(speakerMounts(manual));
+    expect(() => parseSetup({ ...manual, speakerEdgePreview: 'true' })).toThrow();
+  });
+
+  it('keeps the pinned clamps clear of risers and monitor clamps', () => {
+    const setup = parseSetup({ ...defaultSetup, deskId: 'magnus-pro', speakerStands: true, speakerEdgePreview: true });
+    const riser = { id: 'magnus-desk-riser' as const, x: 280 };
+    expect(checkChange(setup, { ...setup, riser })).toBeDefined();
+    const monitors = { ...makeLayout('single'), clampPositions: { 0: -622 } };
+    expect(speakerMounts({ ...setup, monitors })).toHaveLength(0);
+  });
+
   it.each(deskIds)('finds a pair of fixed rear mounts on %s', (deskId) => {
     const mounts = speakerMounts({ ...defaultSetup, deskId });
     const hingeX = trayGeometry(deskId).length / 2 - 37;
