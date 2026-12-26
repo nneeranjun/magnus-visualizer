@@ -1,6 +1,6 @@
 import { getDesk, type DeskId } from './catalog';
 import { acceptsLaptop, laptopPreview, laptopSpec } from './laptop';
-import { riserPlacement, riserSpec, type Riser } from './riser';
+import { riserPlacement, riserRearOverhang, riserSpec, type Riser } from './riser';
 
 const radians = (degrees: number) => degrees * Math.PI / 180;
 const degrees = (angle: number) => angle * 180 / Math.PI;
@@ -11,7 +11,7 @@ type Vec = [number, number, number];
 export const headOffset = 29;
 export const plateBack = headOffset - 5;
 
-export const sizes = [24, 27, 32, 34, 38, 40, 45, 49, 57] as const;
+export const sizes = [24, 27, 32, 34, 38, 40, 43, 45, 49, 57] as const;
 export const ratios = { '16:9': 16 / 9, '21:9': 21 / 9, '32:9': 32 / 9 } as const;
 export type Ratio = keyof typeof ratios;
 export type ScreenSize = typeof sizes[number];
@@ -19,7 +19,7 @@ export type ScreenSize = typeof sizes[number];
 // Typical formats for the size picker. Imported setups retain their saved ratio.
 export const sizeRatios: Record<ScreenSize, Ratio> = {
   24: '16:9', 27: '16:9', 32: '16:9',
-  34: '21:9', 38: '21:9', 40: '21:9', 45: '21:9',
+  34: '21:9', 38: '21:9', 40: '21:9', 43: '16:9', 45: '21:9',
   49: '32:9', 57: '32:9',
 };
 export const poses = {
@@ -92,6 +92,14 @@ export const presets = {
   ultrawide: 'Ultrawide',
   superwide: 'Super-ultrawide',
   widePortrait: 'Ultrawide + portrait',
+  widePortraits: '43" + two portrait',
+  wideLandscapes: '43" + two 27"',
+  ultrawide40: '40" ultrawide',
+  ultrawide45: '45" ultrawide',
+  superwide57: '57" super-ultrawide',
+  dualUltrawide: 'Two ultrawides',
+  tripleUltrawide: 'Three ultrawides, wrapped',
+  ultrawidePortraits: 'Ultrawide + two portrait',
 } as const;
 export type Preset = keyof typeof presets;
 export const presetIds = Object.keys(presets) as Preset[];
@@ -116,6 +124,10 @@ interface Slot {
   target: Vec;
   roll?: number;
   radius?: number;
+  // Screen swivel in degrees, so side screens can turn in toward the user.
+  yaw?: number;
+  // Stays on the fixed desktop when the layout's other arms move onto the riser.
+  desk?: true;
 }
 
 const slot = (mount: MountKind, clamp: number, connector: number, pivotHeight: number, diagonal: number,
@@ -136,6 +148,33 @@ const layouts: Record<Preset, Slot[]> = {
   widePortrait: [
     slot('heavy', -315, 0, 117, 34, [-195, 336, 214], '21:9', 0, 1800),
     slot('single', 330, 0, 112, 24, [388, 335, 220], '16:9', 90),
+  ],
+  // 43" 16:9 housing is 968 mm wide; portrait 27" is 352 mm wide, leaving a 20 mm gap at x = ±680.
+  widePortraits: [
+    slot('heavy', 0, 0, 117, 43, [0, 370, 220]),
+    ...[-1, 1].map((side) => ({ ...slot('single', side * 560, 0, 112, 27, [side * 680, 370, 230], '16:9', 90), desk: true as const })),
+  ],
+  // Landscape 27" housings are 614 mm wide: 484 + 20 mm gap + 307 puts them at x = ±811, past every desk edge.
+  // ±544 is the Compact desk's outermost Single arm clamp position.
+  wideLandscapes: [
+    slot('heavy', 0, 0, 117, 43, [0, 370, 220]),
+    ...[-1, 1].map((side) => ({ ...slot('single', side * 544, 0, 112, 27, [side * 811, 370, 230]), desk: true as const })),
+  ],
+  // Curves are typical for these sizes (LG 40WP95C 2500R, LG 45GR95QE 800R, Samsung G95NC 1000R) and can be edited.
+  ultrawide40: [slot('heavy', -120, 0, 117, 40, [0, 360, 220], '21:9', 0, 2500)],
+  ultrawide45: [slot('heavy', -120, 0, 117, 45, [0, 370, 230], '21:9', 0, 800)],
+  superwide57: [slot('heavy', -120, 0, 117, 57, [0, 375, 230], '32:9', 0, 1000)],
+  // 34" 21:9 housings are 809 mm wide, so two meet 20 mm apart at x = ±415, each on its own Single arm.
+  dualUltrawide: [-1, 1].map((side) => ({ ...slot('single', side * 180, 0, 112, 34, [side * 425, 340, 225], '21:9', 0, 1800), yaw: -side * 8 })),
+  // A Heavy Duty centre with Single arm wings turned 25° in. The wings overhang every desk; estimated fit.
+  tripleUltrawide: [
+    slot('heavy', 0, 0, 117, 34, [0, 340, 200], '21:9', 0, 1800),
+    ...[-1, 1].map((side) => ({ ...slot('single', side * 544, 0, 112, 34, [side * 770, 330, 300], '21:9', 0, 1800), yaw: -side * 25, desk: true as const })),
+  ],
+  // 34" centre (809 mm) with portrait 27" housings (352 mm) 20 mm either side.
+  ultrawidePortraits: [
+    slot('heavy', 0, 0, 117, 34, [0, 340, 220], '21:9', 0, 1800),
+    ...[-1, 1].map((side) => ({ ...slot('single', side * 544, 0, 112, 27, [side * 605, 345, 230], '16:9', 90), desk: true as const })),
   ],
 };
 
@@ -206,7 +245,11 @@ function solvePresetPose(screen: Slot, mount: MountKind): Pose {
       degrees(pitch) < poses.lift.min || degrees(pitch) > poses.lift.max) {
     throw new Error('Preset screen target is outside the preview arm range.');
   }
-  return { baseYaw: degrees(swivel), elbowYaw: degrees(turn), lift: degrees(pitch), yaw: 0, tilt: 0, roll: screen.roll ?? 0 };
+  return { baseYaw: degrees(swivel), elbowYaw: degrees(turn), lift: degrees(pitch), yaw: screen.yaw ?? 0, tilt: 0, roll: screen.roll ?? 0 };
+}
+
+export function onRiser(layout: MonitorLayout, index: number) {
+  return layout.mountSurface === 'riser' && !slotsFor(layout)[index]?.desk;
 }
 
 export function makeLayout(preset: Preset, singleMount: SingleMount = layouts[preset][0]?.mount === 'heavy' ? 'heavy' : 'single',
@@ -275,17 +318,38 @@ export function clampKey(layout: MonitorLayout, index: number) {
   return slots.findIndex((item) => item.mount === slot.mount && item.clamp === slot.clamp);
 }
 
+// Secretlab's riser product page (https://secretlab.co/products/magnus-desk-riser) lists the Heavy Duty
+// arm, but the riser manual names only the Single and Dual arms. A Secretlab moderator on r/secretlab
+// (https://www.reddit.com/r/secretlab/comments/1d81arp/heavy_duty_arm_desk_riser/) prefers the desk but allows the riser within its 70 kg limit. Layouts that keep other arms on the
+// desk may put a Heavy Duty arm on the riser; the editor and cart ask the user to confirm it.
 export function supportsRiserMount(layout: MonitorLayout) {
-  if (!layout.screens.length || layout.screens.length > 2) return false;
-  return slotsFor(layout).every((slot) => {
+  const all = slotsFor(layout);
+  const shelf = all.filter((slot) => !slot.desk);
+  if (!layout.screens.length || !shelf.length || shelf.length > 2) return false;
+  return shelf.every((slot) => {
     const kind = slotKind(layout, slot);
-    return kind === 'single' || kind === 'dual';
+    return kind === 'single' || kind === 'dual' || (kind === 'heavy' && shelf.length < all.length);
   });
+}
+
+export function unsupportedOnRiser(layout: MonitorLayout, index: number) {
+  return onRiser(layout, index) && slotKind(layout, slotsFor(layout)[index]) === 'heavy';
 }
 
 export function changeMountSurface(layout: MonitorLayout, surface: MonitorLayout['mountSurface']): MonitorLayout {
   if (surface === layout.mountSurface || (surface && !supportsRiserMount(layout))) return layout;
-  return { ...layout, mountSurface: surface, clampPositions: undefined, clampShift: 0 };
+  const next = { ...layout, mountSurface: surface, clampPositions: undefined, clampShift: 0 };
+  const slots = slotsFor(layout);
+  if (!slots.some((slot) => slot.desk)) return next;
+  // Mixed layouts: re-aim the riser arms so their screens stay level with the desk-mounted ones.
+  return { ...next, screens: next.screens.map((screen, i) => {
+    const slot = slots[i];
+    if (slot.desk) return screen;
+    const [x, y, z] = slot.target;
+    const pose = solvePresetPose({ ...slot, target: surface ? [x, y - riserSpec.platformTop, z + riserRearOverhang] : slot.target },
+      slotKind(layout, slot));
+    return { ...screen, pose: { ...pose, yaw: screen.pose.yaw, tilt: screen.pose.tilt, roll: screen.pose.roll } };
+  }) };
 }
 
 export function clampPosition(layout: MonitorLayout, index: number, deskId: DeskId, riser?: Riser) {
@@ -295,7 +359,7 @@ export function clampPosition(layout: MonitorLayout, index: number, deskId: Desk
   const key = clampKey(layout, index);
   const clampWidth = mount === 'vertical' ? 211 : mount === 'dual' ? 158 : mount === 'heavy' ? 111 : 76;
   const baseX = mount === slot.mount ? slot.clamp : mount === 'heavy' ? -120 : -145;
-  const shelf = layout.mountSurface === 'riser' && riser ? riserPlacement(deskId, riser.x) : undefined;
+  const shelf = onRiser(layout, index) && riser ? riserPlacement(deskId, riser.x) : undefined;
   const limit = (shelf ? riserSpec.armZoneHalfWidth : spec.width / 2 - 18) - clampWidth / 2;
   const origin = shelf?.x ?? 0;
   const requested = layout.clampPositions?.[key] ?? baseX + layout.clampShift;
@@ -341,6 +405,39 @@ export function changeMonitorSize(layout: MonitorLayout, index: number, diagonal
   // Clear legacy housing overrides so the new diagonal determines the dimensions.
   const next = { ...screen, diagonal, ratio: sizeRatios[diagonal], width: null, height: null };
   return { ...layout, screens: layout.screens.map((s, i) => i === index ? next : s) };
+}
+
+// Editable screen properties and their limits, matching what saved setups accept.
+export const screenLimits = {
+  diagonal: [10, 80], depth: [12, 200], bezel: [0, 45], mass: [0.1, 50], offsetX: [-300, 300], offsetY: [-300, 300],
+} as const;
+export const curves = { 0: 'Flat', 1000: '1000R', 1500: '1500R', 1800: '1800R', 2300: '2300R', 3800: '3800R' } as const;
+
+type ScreenPatch = Partial<Pick<Monitor, 'diagonal' | 'ratio' | 'depth' | 'bezel' | 'radius' | 'mass' | 'vesa' | 'offsetX' | 'offsetY'>>;
+
+// Returns a layout with one screen's properties changed, or undefined when a value is outside its limits
+// or the arm can't carry the result. Collisions are checked by the caller.
+export function editScreen(layout: MonitorLayout, index: number, patch: ScreenPatch, deskId: DeskId) {
+  const screen = layout.screens[index];
+  if (!screen || screen.laptop) return;
+  for (const [key, range] of Object.entries(screenLimits) as [keyof typeof screenLimits, readonly [number, number]][]) {
+    const value = patch[key];
+    if (value !== undefined && value !== null && !(Number.isFinite(value) && value >= range[0] && value <= range[1])) return;
+  }
+  if (patch.diagonal !== undefined && !fitsSize(patch.diagonal, screenRig(layout, index, deskId).mount)) return;
+  const sized = patch.diagonal !== undefined || patch.ratio !== undefined;
+  const next = { ...screen, ...patch, ...(sized && { width: null, height: null }) };
+  return { ...layout, screens: layout.screens.map((s, i) => i === index ? next : s) };
+}
+
+// Sets one arm joint or screen angle, clamped to its range and, for tilt, to the arm's published tilt range.
+export function editPose(layout: MonitorLayout, index: number, key: keyof Pose, value: number, deskId: DeskId) {
+  const screen = layout.screens[index];
+  if (!screen || !Number.isFinite(value)) return;
+  const tilt = tiltRange(screenRig(layout, index, deskId).mount, !!screen.laptop);
+  const [min, max] = key === 'tilt' ? [tilt.min, tilt.max] : [poses[key].min, poses[key].max];
+  const pose = { ...screen.pose, [key]: Math.round(Math.max(min, Math.min(max, value))) };
+  return { ...layout, screens: layout.screens.map((s, i) => i === index ? { ...s, pose } : s) };
 }
 
 export function fitWarnings(screen: Monitor, kind: MountKind) {

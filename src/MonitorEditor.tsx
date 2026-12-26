@@ -1,9 +1,11 @@
 import { useNotice } from './useNotice';
 import { type ReactNode } from 'react';
+import { AngleSlider } from './AngleSlider';
 import type { DeskId } from './catalog';
 import { acceptsLaptop } from './laptop';
-import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, changeMonitorSize, fitsSize, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
-  sizeRatios, type MonitorLayout, type ScreenSize } from './monitors';
+import { riserSpec } from './riser';
+import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, changeMonitorSize, fitsSize, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount, unsupportedOnRiser,
+  sizeRatios, curves, editPose, editScreen, poses, ratios, screenLimits, tiltRange, type MonitorLayout, type Pose, type Ratio, type ScreenSize } from './monitors';
 import type { Riser } from './riser';
 
 interface Props {
@@ -52,6 +54,74 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
     if (!problem) changeLayout(next);
   }
 
+  function apply(next: MonitorLayout | undefined, problem: string) {
+    const issue = next ? monitorProblem(next.screens[index]) : problem;
+    setError(issue ?? '');
+    if (next && !issue) changeLayout(next);
+  }
+  // Numbers commit when the field loses focus, so typing a value doesn't check every keystroke.
+  function numberField(label: string, field: keyof typeof screenLimits, step = 1, scale = 1) {
+    const value = screen[field] ?? 0;
+    const [min, max] = screenLimits[field];
+    return <label key={field} className="monitor-field stacked-field"><span>{label}</span>
+      <input type="number" inputMode="decimal" min={min} max={max} step={step} defaultValue={value / scale} key={String(value)}
+        onBlur={event => {
+          const next = +event.target.value * scale;
+          if (next !== value) apply(editScreen(layout, index, { [field]: next }, deskId), `Enter ${min / scale}–${max / scale}.`);
+        }}
+        onKeyDown={event => { if (event.key === 'Enter') event.currentTarget.blur(); }} />
+    </label>;
+  }
+  function angleField(field: keyof Pose, label?: string) {
+    const range = field === 'tilt' ? tiltRange(rig.mount, !!screen.laptop) : poses[field];
+    return <AngleSlider key={field} label={label ?? poses[field].label} suffix="°" min={range.min} max={range.max}
+      value={Math.round(screen.pose[field])}
+      onChange={value => apply(editPose(layout, index, field, value, deskId), 'That angle is outside the arm’s range.')} />;
+  }
+  function screenPanel() {
+    return <div className="monitor-card">
+      <div className="section-line"><strong>Screen details</strong></div>
+      <div className="monitor-fields">
+        {numberField("Custom size (in)", "diagonal", 0.5)}
+        <SelectField label="Aspect ratio" value={screen.ratio}
+          onChange={value => apply(editScreen(layout, index, { ratio: value as Ratio }, deskId), '')}>
+          {(Object.keys(ratios) as Ratio[]).map(ratio => <option key={ratio} value={ratio}>{ratio}</option>)}
+        </SelectField>
+        <SelectField label="Curve" value={String(screen.radius)}
+          onChange={value => apply(editScreen(layout, index, { radius: +value }, deskId), '')}>
+          {!(screen.radius in curves) && <option value={String(screen.radius)}>{screen.radius}R</option>}
+          {Object.entries(curves).map(([radius, name]) => <option key={radius} value={radius}>{name}</option>)}
+        </SelectField>
+        <SelectField label="Orientation" value={String(Math.round(screen.pose.roll))}
+          onChange={value => apply(editPose(layout, index, 'roll', +value, deskId), '')}>
+          {![0, 90, -90].includes(Math.round(screen.pose.roll)) && <option value={String(Math.round(screen.pose.roll))}>{Math.round(screen.pose.roll)}°</option>}
+          <option value="0">Landscape</option><option value="90">Portrait (turned left)</option><option value="-90">Portrait (turned right)</option>
+        </SelectField>
+        {numberField("Bezel (mm)", "bezel")}
+        {numberField("Depth (mm)", "depth")}
+        {numberField("Weight (kg)", "mass", 0.1)}
+        <SelectField label="VESA pattern" value={String(screen.vesa ?? '')}
+          onChange={value => apply(editScreen(layout, index, { vesa: value === '75' ? 75 : value === '100' ? 100 : null }, deskId), '')}>
+          <option value="100">100 × 100</option><option value="75">75 × 75</option><option value="">Not set</option>
+          {screen.vesa === 'other' && <option value="other">Other (unsupported)</option>}
+        </SelectField>
+        {numberField("Mount offset across (mm)", "offsetX")}
+        {numberField("Mount offset up (mm)", "offsetY")}
+      </div>
+    </div>;
+  }
+  function anglePanel() {
+    return <div className="monitor-card">
+      <div className="section-line"><strong>Angle and arm position</strong></div>
+      <p className="arm-limits">Each change is checked against the desk and other parts. You can also drag the screen in Fine adjustments.</p>
+      {angleField("yaw", "Screen swivel")}
+      {angleField("tilt", "Screen tilt")}
+      {angleField("roll", "Screen rotation")}
+      {angleField("lift", "Arm lift")}
+      {angleField("baseYaw")}
+      {angleField("elbowYaw")}
+    </div>;
+  }
   return <div className="monitor-editor">
     {offersDualMount(layout.preset) && <div role="group" aria-label="Monitor arms">
       <div className="section-line"><strong>Monitor arms</strong></div>
@@ -88,8 +158,10 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
             onClick={() => selectSize(size)}>{size}″</button>)}
         </div>
         {!fitsSize(screen.diagonal, rig.mount) && <p className="monitor-warnings">Saved size outside this arm’s range. Choose {sizeLimit(rig.mount)}.</p>}
-        {error && <p role="alert" className="monitor-warnings">{error}</p>}
       </div>}
+      {!screen.laptop && screenPanel()}
+      {!screen.laptop && anglePanel()}
+      {!screen.laptop && error && <p role="alert" className="monitor-warnings">{error}</p>}
       {acceptsLaptop(rig.mount) && <SelectField label="Mounted device" value={screen.laptop ? 'laptop' : 'monitor'}
         onChange={(value) => changeLayout(changeMountedDevice(layout, index, value === 'laptop'))}>
         <option value="monitor">Monitor</option><option value="laptop">Laptop Mount Attachment</option>
@@ -106,6 +178,9 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
         onChange={(value) => changeLayout(changeMountSurface(layout, value === 'riser' ? 'riser' : undefined))}>
         <option value="desk">Desktop</option><option value="riser">Desk riser</option>
       </SelectField>}
+      {unsupportedOnRiser(layout, index) && <p className="monitor-warnings">
+        Secretlab's sources disagree here: the <a href="https://secretlab.co/products/magnus-desk-riser" target="_blank" rel="noreferrer">riser product page</a> lists the Heavy Duty arm, but the <a href={riserSpec.manual} target="_blank" rel="noreferrer">riser manual</a> names only the Single and Dual arms. A <a href="https://www.reddit.com/r/secretlab/comments/1d81arp/heavy_duty_arm_desk_riser/" target="_blank" rel="noreferrer">Secretlab moderator on r/secretlab</a> recommends fitting it straight to the desk, but says reviewers have used it on the riser. Leave room for the screen and keep the total load under the riser's 70 kg limit.
+      </p>}
       <div className="monitor-tools">
         <button type="button" className="button" onClick={onInspect}>Inspect clamps</button>
         <button type="button" className="button" onClick={onFineAdjustments}>Fine adjustments</button>
