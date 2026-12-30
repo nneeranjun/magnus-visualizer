@@ -1,22 +1,21 @@
-import { Check, ChevronDown, Laptop, Trash2 } from 'lucide-react';
-import { presets, type Preset } from './monitors';
+import { Ellipsis, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { addMount, orderedMounts, regroupMount, removeMount, reorderMount } from './mounts';
+import { mountTypes, type MonitorLayout, type MountType } from './monitors';
+import type { Setup } from './setup';
+import { useNotice } from './useNotice';
 
-export type LayoutChoice = Preset | 'laptop';
-const labels = { ...presets, laptop: 'Laptop only' };
-const choices = [
-  'single', 'dual', 'triple', 'quad', 'stacked', 'portrait',
-  'ultrawide', 'superwide', 'widePortrait', 'laptop',
-] as const;
+const labels = { single: 'Single arm', dual: 'Dual arm', superwide: 'Heavy Duty', stacked: 'Vertical · 2', quad: 'Vertical · 4' };
+const defaults = { single: '1 × 27″', dual: '2 × 27″', superwide: '1 × 49″', stacked: '2 × 24″', quad: '4 × 24″' };
 
 // Width and height of each display in a schematic row, in SVG units.
 const rows = {
-  single: [[40, 23]], dual: [[32, 18], [32, 18]], triple: [[23, 14], [23, 14], [23, 14]],
-  stacked: [[28, 15]], quad: [[28, 15], [28, 15]], portrait: [[36, 21], [16, 29]],
-  ultrawide: [[53, 23]], superwide: [[72, 20]], widePortrait: [[49, 21], [16, 29]],
+  single: [[40, 23]], dual: [[32, 18], [32, 18]],
+  stacked: [[28, 15]], quad: [[28, 15], [28, 15]],
+  superwide: [[72, 20]],
 } as const;
 
-function Diagram({ id }: { id: Exclude<LayoutChoice, 'empty'> }) {
-  if (id === 'laptop') return <Laptop aria-hidden size={38} strokeWidth={1.2} />;
+function Diagram({ id }: { id: MountType }) {
   const row = rows[id];
   const stacked = id === 'quad' || id === 'stacked';
   const width = row.reduce<number>((sum, [w]) => sum + w + 3, -3);
@@ -33,29 +32,129 @@ function Diagram({ id }: { id: Exclude<LayoutChoice, 'empty'> }) {
   </svg>;
 }
 
-export default function MonitorLayouts({ current, browsing, browse, choose }: {
-  current: LayoutChoice;
-  browsing: boolean;
-  browse: () => void;
-  choose: (id: LayoutChoice) => void;
-}) {
-  if (current !== 'empty' && !browsing) return (
-    <button className="current-layout" onClick={browse} aria-label={'Change layout, ' + labels[current]}>
-      <Diagram id={current} />
-      <span>{labels[current]}</span>
-      Change <ChevronDown size={15} />
-    </button>
-  );
-  return <>
-    <div className="layout-grid" role="group" aria-label="Monitor layout">
-      {choices.map(id => <button key={id} aria-pressed={current === id} onClick={() => choose(id)}>
-        <Diagram id={id} />
-        {labels[id]}
-        {current === id && <Check className="badge" size={17} />}
-      </button>)}
-    </div>
-    {current !== 'empty' && <button className="row" onClick={() => choose('empty')}>
-      <Trash2 /> Remove displays
-    </button>}
-  </>;
+interface Props {
+  setup: Setup;
+  selected: number;
+  options: boolean;
+  select: (index: number, options?: boolean) => void;
+  apply: (layout: MonitorLayout, index: number) => void;
+  preview: (layout?: MonitorLayout) => void;
+  tools: ReactNode;
+  children: ReactNode;
+}
+
+export default function MonitorLayouts({ setup, selected, options, select, apply, preview, tools, children }: Props) {
+  const [adding, setAdding] = useState(false);
+  const groups = orderedMounts(setup);
+  const groupsByKey = groups.map(g => g.key).sort((a,b) => a-b);
+  const [error, warn] = useNotice();
+  const [drop, setDrop] = useState<number>();
+  const drag = useRef<{ key: number; pointer: number; target: number; layout?: MonitorLayout }>(null);
+  const list = useRef<HTMLDivElement>(null);
+
+  function add(type: MountType) {
+    const layout = addMount(setup, type);
+    if (!layout) return warn(setup.monitors.mountSurface
+      ? 'No space on the riser. Try switching to the desktop first.'
+      : 'No clear placement found. Try a smaller screen or move a clamp.');
+    setAdding(false);
+    warn('');
+    apply(layout, setup.monitors.screens.length);
+  }
+
+  function finish(save: boolean) {
+    const current = drag.current;
+    if (!current) return;
+    drag.current = null;
+    preview();
+    setDrop(undefined);
+    if (save && current.layout) apply(current.layout, current.key);
+  }
+
+  return <div className="mount-list" ref={list}>
+    {groups.map(({ key, type, indices }, pos) => {
+      const expanded = indices.includes(selected);
+      const showOptions = expanded && options;
+      const pair = type === 'single' && groups[pos + 1]?.type === 'single';
+      const convertible = (type === 'dual' || pair) && !indices.some(i => setup.monitors.screens[i].laptop)
+        && (!pair || !setup.monitors.screens[groups[pos + 1].key].laptop);
+      const name = String.fromCharCode(65 + groupsByKey.indexOf(key)) + ' · ' + labels[type];
+      return <div key={key} className="mount-group" data-drop={drop === pos || undefined}>
+        <div className="mount-head">
+          {groups.length > 1 && <button className="mount-grip" aria-label={'Move ' + name + ' with arrow keys or drag'}
+            onKeyDown={e => {
+              if (e.key === 'Escape') return finish(false);
+              if (!['ArrowUp','ArrowLeft','ArrowDown','ArrowRight'].includes(e.key)) return;
+              e.preventDefault();
+              const target = pos + (['ArrowUp','ArrowLeft'].includes(e.key) ? -1 : 1);
+              if (!groups[target]) return;
+              const layout = reorderMount(setup, key, target);
+              if (layout) apply(layout, key);
+              else warn('No clearance for that order.');
+            }}
+            onPointerDown={e => {
+              if (e.button !== 0 || drag.current) return;
+              e.currentTarget.setPointerCapture(e.pointerId);
+              drag.current = { key, pointer: e.pointerId, target: pos };
+            }}
+            onPointerMove={e => {
+              const current = drag.current;
+              if (!current || current.pointer !== e.pointerId) return;
+              const rows = Array.from(list.current!.querySelectorAll('.mount-head'));
+              const target = rows.reduce((best, row, i) => {
+                const distance = (r: Element) => Math.abs(r.getBoundingClientRect().top + r.clientHeight / 2 - e.clientY);
+                return distance(row) < distance(rows[best]) ? i : best;
+              }, pos);
+              if (current.target === target) return;
+              current.target = target;
+              current.layout = reorderMount(setup, key, target);
+              warn(target !== pos && !current.layout ? 'No clearance for that order.' : '');
+              setDrop(current.layout ? target : undefined);
+              preview(current.layout);
+            }}
+            onPointerUp={e => { if (drag.current?.pointer === e.pointerId) finish(true); }}
+            onLostPointerCapture={e => { if (drag.current?.pointer === e.pointerId) finish(false); }}
+            onPointerCancel={e => { if (drag.current?.pointer === e.pointerId) finish(false); }}><GripVertical size={19}/></button>}
+          <button className="mount-toggle" aria-pressed={expanded && !options}
+            onClick={() => { setAdding(false); select(expanded ? selected : key); }}>
+            <Diagram id={type}/><span><strong>{name}</strong><small>{indices.map(i => {
+              const s = setup.monitors.screens[i];
+              return s.laptop ? 'Laptop' : s.diagonal + '″' + (Math.abs(s.pose.roll) === 90 ? ' portrait' : indices.length === 1 && s.pose.roll === 0 ? ' landscape' : '');
+            }).join(' + ')}</small></span>
+          </button>
+          <button className="mount-more" aria-label={'More options for ' + name} aria-expanded={showOptions}
+            onClick={() => { setAdding(false); select(expanded ? selected : key, !showOptions); }}>
+            <Ellipsis size={19}/>
+          </button>
+        </div>
+        {expanded && !options && !adding && (indices.length > 1 || tools) && <div className="screen-details">
+          {indices.length > 1 && <div className="screen-switch" role="group" aria-label={name + ' screens'}>
+            {indices.map((index, i) => <button key={index} aria-pressed={index === selected}
+              onClick={() => select(index)}>{setup.monitors.screens[index].laptop ? 'Laptop' : 'Screen'} {i + 1}</button>)}
+          </div>}
+          {tools}
+        </div>}
+        {showOptions && <div className="mount-body">{children}
+          {convertible && <button className="row" onClick={() => {
+            const result = regroupMount(setup, key);
+            if (result) apply(result.layout, result.selected);
+            else warn('No clearance for that mount change.');
+          }}>{pair ? 'Pair with next single arm' : 'Split into two single arms'}</button>}
+          <button className="row mount-remove" onClick={() => apply(removeMount(setup, key), -1)}><Trash2/> Remove mount</button>
+        </div>}
+      </div>;
+    })}
+    {adding || !groups.length ? <>
+      <div className="section-line">
+        <strong>{groups.length ? 'Add mount' : 'Choose your first mount'}</strong>
+        {!!groups.length && <button onClick={() => { setAdding(false); warn(''); }}>Cancel</button>}
+      </div>
+      <div className="layout-grid">{mountTypes.map(type =>
+        <button key={type} onClick={() => add(type)}><Diagram id={type}/>{labels[type]}<small>{defaults[type]}</small></button>)}</div>
+    </> : <button className="button button-primary mount-add" onClick={() => {
+      setAdding(true);
+      requestAnimationFrame(() => list.current?.querySelector('.layout-grid')?.scrollIntoView({ block: 'nearest' }));
+    }}><Plus size={17}/> Add mount</button>}
+    {error && <p role="alert" className="monitor-warnings">{error}</p>}
+  </div>;
 }

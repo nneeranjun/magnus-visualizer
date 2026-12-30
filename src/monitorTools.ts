@@ -1,5 +1,5 @@
 import { guardMonitors, withPose } from './contact';
-import { makeLayout, tiltRange, type MountKind, type Pose } from './monitors';
+import { defaultArmLayout, tiltRange, type MountKind, type Pose } from './monitors';
 import type { Setup } from './setup';
 
 export function tiltPose(pose: Pose, mount: MountKind, dragY: number) {
@@ -10,7 +10,8 @@ export function tiltPose(pose: Pose, mount: MountKind, dragY: number) {
 export function resetMonitor(setup: Setup, index: number) {
   const { monitors } = setup;
   const current = monitors.screens[index].pose;
-  const target = makeLayout(monitors.preset, monitors.singleMount, monitors.dualMount).screens[index].pose;
+  // Reset the arm and viewing angles while keeping the chosen orientation.
+  const target = { ...defaultArmLayout(monitors).screens[index].pose, roll: current.roll };
   if ((Object.keys(target) as (keyof Pose)[]).every(key => current[key] === target[key])) {
     return { monitors, hit: undefined };
   }

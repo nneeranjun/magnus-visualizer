@@ -21,9 +21,9 @@ import { Component, useEffect, lazy, Suspense, useCallback, useMemo, useRef, use
 import { deskIds, evidence, finishes, getDesk, type DeskId, type Finish } from './catalog';
 import { chooseDesk, defaultSetup, type CameraPose, type Setup, type View } from './setup';
 import SetupLibrary from './sharing/SetupLibrary';
-import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
+import MonitorLayouts from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
-import { changeMountSurface, makeLaptopLayout, makeLayout, screenRig, supportsRiserMount,
+import { changeMountSurface,
   type MonitorLayout } from './monitors';
 import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
 import type { Adjustment, MonitorDragMode } from './useSceneDrag';
@@ -79,7 +79,8 @@ export default function App() {
   const [hideDisplays, setHideDisplays] = useState(false);
   const [monitorDragMode, setMonitorDragMode] = useState<MonitorDragMode>('position');
   const [showJaws, setShowJaws] = useState(false);
-  const [browsingLayouts, setBrowsingLayouts] = useState(false);
+  const [mountPreview, setMountPreview] = useState<MonitorLayout>();
+  const [mountPanel, setMountPanel] = useState<'screen' | 'options' | 'closed'>('screen');
   const [selectedScreen, setSelectedScreen] = useState(0);
   const [snapStatus, setSnapStatus] = useNotice(2000);
 
@@ -100,7 +101,8 @@ export default function App() {
       setShowJaws(false);
       setIsolate(false);
     }
-    setBrowsingLayouts(false);
+    setMountPanel('screen');
+    setMountPreview(undefined);
     setSidebarCollapsed(sidebarAfterPanelChange(next, menuHidden));
     setMonitorMenuOpen(false);
     setPanel(next);
@@ -108,7 +110,7 @@ export default function App() {
     setPicked(undefined);
     setSnapStatus('');
     setMovementStatus('');
-    if(next!=='monitors') setMonitorDragMode('position');
+    setMonitorDragMode('position');
   }
   function undo(redo=false) {
     travel(redo?'future':'past');
@@ -116,6 +118,7 @@ export default function App() {
     setSnapStatus('');
     setPicked(undefined);
     setSelectedScreen(0);
+    setMountPanel('screen');
     setSetupLoad(n=>n+1);
   }
   useEffect(()=>{
@@ -150,8 +153,6 @@ export default function App() {
   const hasMonitor = monitors.screens.some((screen) => !screen.laptop);
   const screenIndices = monitors.screens.flatMap((screen, index) => screen.laptop ? [] : [index]);
   const rgbStrip = magrgbGeometry(deskId);
-  const hasLaptop = monitors.screens.some((screen) => screen.laptop);
-  const laptopOnly = monitors.preset === 'single' && hasLaptop;
   const speakerFits = useMemo(() => speakerMounts({ deskId, monitors, riser, pcMount, speakerPositions: active.speakerPositions }).length === 2,
     [deskId, monitors, riser, pcMount, active.speakerPositions]);
   const rearBoomFits = useMemo(() => boomRearSlots({ deskId, monitors, riser, pcMount, speakerStands: active.speakerStands, speakerPositions: active.speakerPositions }).length > 0,
@@ -276,6 +277,13 @@ export default function App() {
     if (!lidAtRest()) return false;
     const current = useStore.getState().active;
     const before = current.monitors;
+    // An orientation button is a discrete choice. A drag may stop partway, a button must not.
+    if (requested.screens.some((screen, i) => screen.pose.roll !== before.screens[i]?.pose.roll)) {
+      const hit = checkChange(current, { ...current, monitors: requested });
+      reportContact(hit);
+      if (!hit) change({ monitors: requested });
+      return !hit;
+    }
     const resizing = requested.preset === before.preset && requested.screens.some((s, i) =>
       s.diagonal !== before.screens[i].diagonal || s.ratio !== before.screens[i].ratio);
     if (resizing) {
@@ -480,24 +488,17 @@ export default function App() {
     resetCamera();
   }
 
-  function choosePreset(preset: LayoutChoice) {
-    if (preset === (laptopOnly ? 'laptop' : monitors.preset)) {
-      setBrowsingLayouts(false);
-      return;
-    }
-    const current = useStore.getState().active;
-    const layout = preset === 'laptop' ? makeLaptopLayout() : makeLayout(preset, undefined, current.monitors.dualMount);
-    const mountOnRiser = current.riser && supportsRiserMount(layout) && (
-      current.monitors.mountSurface === 'riser' || checkChange(current, { ...current, monitors: layout })
-    );
-    if (!changeMonitors(mountOnRiser ? changeMountSurface(layout, 'riser') : layout)) return;
-    setBrowsingLayouts(false);
-    setPicked(undefined);
+  function applyMounts(layout: MonitorLayout, index: number) {
+    if (!lidAtRest()) return;
+    change({ monitors: layout });
+    setSelectedScreen(Math.max(0, index));
+    setMountPanel(index < 0 ? 'closed' : 'screen');
+    setPicked(index >= 0 && !layout.screens[index]?.laptop ? 'monitors' : undefined);
     setIsolate(false);
     setHideDisplays(false);
     setMonitorDragMode('position');
     setShowJaws(false);
-    setSelectedScreen(0);
+    setMovementStatus('');
   }
 
   function resetSetup() {
@@ -531,20 +532,40 @@ export default function App() {
     if (index >= 0) setSelectedScreen(index);
     if (snap) setSnapStatus(snap.label);
   }, [change]);
-  const showToolbar = panel === 'monitors' && !browsingLayouts && !isolate && !hideDisplays &&
+  const showToolbar = panel === 'monitors' && picked === 'monitors' && !isolate && !hideDisplays &&
     monitorDragMode !== 'fine' && screenIndices.includes(selectedScreen);
   const showPcToolbar = panel === 'pc' && !!pcMount && !isolate;
+  const [sheet, setSheet] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia('(max-width:760px), (max-width:1024px) and (orientation:portrait), (max-height:480px) and (max-width:1024px)');
+    const sync = () => setSheet(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
   const menuHidden = sidebarCollapsed || (showToolbar && !monitorMenuOpen);
   useEffect(() => {
     const dismiss = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !incoming && !document.querySelector('dialog[open]')) open();
+      if (event.key !== 'Escape' || incoming || document.querySelector('dialog[open]')) return;
+      if (panel === 'monitors' && mountPanel === 'options' && !menuHidden) setMountPanel('screen');
+      else open();
     };
     window.addEventListener('keydown', dismiss);
     return () => window.removeEventListener('keydown', dismiss);
-  }, [incoming, menuHidden]);
+  }, [incoming, menuHidden, panel, mountPanel]);
+  useEffect(() => {
+    if (showToolbar) document.querySelector('.mount-list .mount-group:has(.mount-toggle[aria-pressed="true"])')?.scrollIntoView({ block: 'nearest' });
+  }, [showToolbar, selectedScreen, monitors.screens.length, sheet]);
+  const screenTools = showToolbar && <MonitorToolbar sheet={sheet}
+    dismiss={() => { setPicked(undefined); setMonitorDragMode('position'); setSnapStatus(''); }}
+    edit={changeMonitors} key={monitors.preset + selectedScreen}
+    setup={active} index={selectedScreen}
+    mode={monitorDragMode} setMode={setMonitorDragMode}
+    ready={lidAtRest} report={reportContact} notify={setSnapStatus}
+    commit={monitors => change({ monitors })} />;
   const sceneSetup: Setup = isolate
     ? { ...active, view: 'tray', camera: undefined }
-    : active;
+    : mountPreview ? { ...active, monitors: mountPreview } : active;
   const visibleView = sceneSetup.view;
   const traySource = active.deskId === 'magnus-pro-compact' || active.deskId === 'magnus-pro-xxl'
     ? evidence.launch : evidence.tray;
@@ -655,35 +676,33 @@ export default function App() {
               <button className="row" onClick={()=>open('info')}><Info/> Dimensions & sources</button>
             </div>
             <div className="control-group configuration-panel" {...sectionProps('monitors')}>
-              <MonitorLayouts current={laptopOnly ? 'laptop' : monitors.preset} browsing={browsingLayouts}
-                browse={() => { setBrowsingLayouts(true); setMonitorDragMode('position'); setPicked(undefined); }}
-                choose={choosePreset} />
-              {!browsingLayouts && !!monitors.screens.length && <div className="monitor-dialog">
-                {!isolate && !hideDisplays && monitorDragMode === 'position' && hasMonitor &&
-                  <p className="secondary swivel-tip"><span className="swivel-keys">Hold <kbd>⌘ Command</kbd> or <kbd>Ctrl</kbd> and drag a screen sideways to swivel it.</span>
-                    <span className="swivel-touch">Drag a screen sideways with two fingers to swivel it.</span>
-                  </p>}
-          <MonitorEditor key={monitors.preset + selectedScreen} layout={monitors} deskId={deskId} riser={riser}
-            selected={selectedScreen} onSelect={index => { setSelectedScreen(index); setPicked('monitors'); }} changeLayout={changeMonitors}
-            mountOptions={<>
-          {monitors.screens.some((_, index) => {
-            const { mount } = screenRig(monitors, index, deskId, riser);
-            return mount === 'single' || mount === 'dual';
-          }) && <label className="monitor-field"><span>Monitor arm finish</span>
-            <AccessoryFinish value={active.armFinish} onChange={(armFinish) => change({ armFinish })} />
-          </label>}
-            </>}
-            onInspect={inspectMounts}
-            onFineAdjustments={() => {
-              if (isolate) showIsolation();
-              setMonitorDragMode('fine');
-              previewRef.current?.scrollIntoView({ block: 'nearest' });
-            }} />
+              <MonitorLayouts tools={sheet && screenTools} setup={active} selected={mountPanel === 'options' || picked === 'monitors' ? selectedScreen : -1} options={mountPanel === 'options'}
+                select={(index, options) => {
+                  setMountPanel(index < 0 ? 'closed' : options ? 'options' : 'screen');
+                  if (index >= 0) setSelectedScreen(index);
+                  setPicked(options ? undefined : 'monitors');
+                  setMonitorDragMode('position');
+                  setSnapStatus('');
+                }}
+                apply={applyMounts} preview={setMountPreview}>
+              {!!monitors.screens.length && <div className="monitor-dialog">
+                <MonitorEditor key={monitors.preset + selectedScreen} layout={monitors} deskId={deskId} riser={riser}
+                  selected={selectedScreen} onSelect={index => { setSelectedScreen(index); setPicked(undefined); }} changeLayout={changeMonitors}
+                  mountOptions={<label className="monitor-field"><span>Arm finish (all standard arms)</span>
+                    <AccessoryFinish value={active.armFinish} onChange={(armFinish) => change({ armFinish })} />
+                  </label>}
+                  onInspect={inspectMounts}
+                  onFineAdjustments={() => {
+                    if (isolate) showIsolation();
+                    setMonitorDragMode('fine');
+                    previewRef.current?.scrollIntoView({ block: 'nearest' });
+                  }} />
               {!isolate && monitorDragMode === 'fine' && <div className="monitor-tools">
                 <span className="viewer-hint">Drag a joint to adjust it or a screen to swivel it.</span>
                 <button type="button" className="button button-primary" onClick={() => setMonitorDragMode('position')}>Done adjusting</button>
               </div>}
               </div>}
+              </MonitorLayouts>
             </div>
             {(panel==='accessories'||panel==='lighting'||panel==='peripherals') &&
               <div className="products">
@@ -1045,7 +1064,7 @@ export default function App() {
                       if (sidebarCollapsed || target !== panel) open(target);
                       setPicked(target);
                       if (target === 'monitors') {
-                        setBrowsingLayouts(false);
+                        setMountPanel('screen');
                         if (index !== undefined) setSelectedScreen(index);
                       }
                     }} setup={sceneSetup} isolate={isolate} hideDisplays={hideDisplays}
@@ -1057,11 +1076,7 @@ export default function App() {
                 </Suspense>
               </ViewportBoundary>
               {showPcToolbar && <PcToolbar mount={pcMount} commit={changePcMount} rotate={rotatePc} dismiss={() => open()} />}
-              {showToolbar && <MonitorToolbar dismiss={() => open()} key={monitors.preset + selectedScreen}
-                setup={active} index={selectedScreen}
-                mode={monitorDragMode} setMode={setMonitorDragMode}
-                ready={lidAtRest} report={reportContact} notify={setSnapStatus}
-                commit={monitors => change({ monitors })} />}
+              {!sheet && screenTools}
               {(visibleView === 'tray' || visibleView === 'mount' || hideDisplays) && <div className="scene-tools">
                 {visibleView === 'tray' && <button type="button" className="button" aria-pressed={isolate}
                   onClick={showIsolation}>{isolate ? 'Show full desk' : 'Isolate tray'}</button>}

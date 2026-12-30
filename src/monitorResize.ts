@@ -1,4 +1,5 @@
 import { checkChange, guardMonitors, spaceSeparateArms } from './contact';
+import { orderedMounts } from './mounts';
 import { alignmentPoses } from './monitorAlignment';
 import { screenBounds, type ScreenBounds } from './monitorSnap';
 import { screenRig, type MonitorLayout } from './monitors';
@@ -33,11 +34,24 @@ export function fitMonitorResize(model: Setup, goal: MonitorLayout) {
   const prev = bounds(before), next = bounds(goal);
   const quad = goal.preset === 'quad', stacked = goal.preset === 'stacked';
   const all = goal.screens.map((_, i) => i);
-  const columns = quad ? [[0, 2], [1, 3]] : stacked ? [all] : all.map(i => [i]);
+  const groups = orderedMounts(model);
+  const columns = goal.mounts ? groups.flatMap(({ indices, type }) => {
+    if (type === 'stacked') return [indices];
+    if (type === 'quad') return [[indices[0], indices[2]], [indices[1], indices[3]]];
+    return indices.map(i => [i]);
+  }) : quad ? [[0, 2], [1, 3]] : stacked ? [all] : all.map(i => [i]);
   const rows = quad ? [[0, 1], [2, 3]] : stacked ? [[0], [1]] : [all];
   const dx = spacing(columns, 'x', prev, next);
   const dy = spacing(rows, 'y', prev, next);
-  const width = dx[dx.length - 1], height = dy[dy.length - 1];
+  if (goal.mounts) {
+    for (const { type, indices } of groups) {
+      if (type !== 'stacked' && type !== 'quad') continue;
+      const half = indices.length / 2;
+      const shifts = spacing([indices.slice(0,half), indices.slice(half)], 'y', prev, next);
+      for (const i of indices) dy[i] = shifts[i];
+    }
+  }
+  const width = dx[columns.at(-1)![0]], height = dy.reduce((a,b) => Math.abs(a) > Math.abs(b) ? a : b, 0);
   const minLift = next.map((b, i) => rigs[i].surfaceY + 4 - b.y[0]);
   if (!width && !height && !minLift.some(d => d > 0)) return;
   const blocked = !!checkChange(model, { ...model, monitors: goal });

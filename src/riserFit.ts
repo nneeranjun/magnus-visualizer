@@ -1,7 +1,7 @@
 import { alignmentPoses } from './monitorAlignment';
 import { screenBounds } from './monitorSnap';
 import { checkChange, withPose, contacts, guardCover } from './contact';
-import { changeMountSurface, clampPosition, laptopPose, makeLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
+import { changeMountSurface, clampPosition, laptopPose, defaultArmLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
 import { riserPlacement, riserSpec } from './riser';
 import type { Riser } from './riser';
 import type { Setup } from './setup';
@@ -78,7 +78,7 @@ export function fitRiser(model: StartingSetup, finish?: Placement['riser']['fini
     : contacts({ ...model, ...placement }).length === 0;
 
   // Start from the preset's poses and clamp spacing, preserving the selected hardware and display properties.
-  const startingLayout = makeLayout(monitors.preset, monitors.singleMount, monitors.dualMount);
+  const startingLayout = defaultArmLayout(monitors);
   const reset = {
     ...startingLayout,
     screens: monitors.screens.map((screen, index) => ({ ...screen, pose: screen.laptop ? laptopPose(startingLayout.screens[index].pose) : startingLayout.screens[index].pose })),

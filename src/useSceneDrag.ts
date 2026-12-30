@@ -1,3 +1,4 @@
+import { orderedMounts, reorderMount } from './mounts';
 import { ergoArchGeometry, ergoArchSpec } from './ergoArch';
 import { foldedMicDrag, boomLimits, boomMount, boomPoints, boomRearSlots, bound, defaultBoomPose, defaultSpeakerAim, nearestRearSlot, speakerMounts, speakerSpec, type SpeakerAim } from './audioAccessories';
 import { useThree } from '@react-three/fiber';
@@ -437,9 +438,29 @@ export function useSceneDrag(
           const sideways = Math.abs(projected(max)[0] - projected(min)[0]) > 12;
           const project = (value: number): Pixel => sideways ? [projected(value)[0], 0] : projected(value);
           const anchor = project(rig.clampX);
+          const model = collisionModel(initial);
+          const order = orderedMounts(model);
+          const start = order.findIndex(group => group.key === rig.key);
+          // Keep thresholds relative to pointer-down, even after a preview swap.
+          const swaps = new Map<number, Setup['monitors'] | undefined>();
+          let swapped = false;
           return (current, x, y) => {
             const currentX = screenRig(current.monitors, index, deskId, riser).clampX;
             const position = closestPosition(min, max, currentX, [anchor[0] + x, anchor[1] + (sideways ? 0 : y)], project);
+            const indexAfter = order.filter(group => group.key !== rig.key &&
+              Math.min(max - 1, Math.max(min + 1, group.x + rig.origin)) < position).length;
+            if (indexAfter !== start) {
+              if (!swaps.has(indexAfter)) swaps.set(indexAfter, reorderMount(model, rig.key, indexAfter));
+              const next = swaps.get(indexAfter);
+              if (next) {
+                swapped = true;
+                return { update: { ...current, monitors: next }, hit: undefined };
+              }
+            }
+            if (swapped) {
+              swapped = false;
+              current = initial;
+            }
             return check(current, { ...current.monitors, clampPositions: {
               ...current.monitors.clampPositions, [rig.key]: position - rig.origin,
             } });

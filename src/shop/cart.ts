@@ -74,7 +74,7 @@ export function secretlabCart(s: Setup) {
         break;
       case 'vertical':
         manual.push({
-          name: 'Vertical stand · ' + s.monitors.screens.length + ' screens',
+          name: 'Vertical stand · ' + s.monitors.screens.filter((_, j) => clampKey(s.monitors, j) === i).length + ' screens',
           url: 'https://secretlab.co/products/magnus-vertical-monitor-stand',
         });
         break;
