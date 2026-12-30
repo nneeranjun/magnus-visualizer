@@ -2,6 +2,7 @@ import { getDesk } from './catalog';
 import { tabletopDisplayBounds } from './contact';
 import type { DeviceOffset } from './desktopDevices';
 import { deskGeometry } from './geometry';
+import { pcGeometry } from './pcMount';
 import { magpadPreview } from './magpad';
 import { riserGeometry, riserSpec } from './riser';
 import type { Setup } from './setup';
@@ -18,7 +19,7 @@ export function overlaps(a: Rect, b: Rect) {
   );
 }
 
-type Surface = Pick<Setup, 'deskId'> & Partial<Pick<Setup, 'riser' | 'monitors' | 'magpad'>>;
+type Surface = Pick<Setup, 'deskId'> & Partial<Pick<Setup, 'riser' | 'monitors' | 'magpad' | 'pcMount'>>;
 
 export function surfaceHeight(s: Surface, surface: DeviceSurface) {
   if (surface === 'riser' && s.riser) return riserGeometry(s.deskId, s.riser.x).top;
@@ -43,6 +44,10 @@ function obstructions(s: Surface, bottom: number, height: number) {
   function add(x: number, y: number, z: number, rx: number, ry: number, rz: number) {
     if (y + ry <= bottom || y - ry >= top) return;
     result.push({ left: x - rx, right: x + rx, back: z - rz, front: z + rz });
+  }
+  if (s.pcMount?.placement === 'desktop') {
+    const { at, size } = pcGeometry(s.deskId, s.pcMount, !!s.magpad).tower;
+    add(...at, size[0] / 2, size[1] / 2, size[2] / 2);
   }
   if (s.riser) {
     for (const { at, size } of riserGeometry(s.deskId, s.riser.x).collisions)

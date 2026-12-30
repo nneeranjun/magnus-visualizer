@@ -7,7 +7,7 @@ import { includesPowerStrip, rgbOutlet } from './powerStrip';
 import type { SnapGuide } from './monitorSnap';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { Box3, Box3Helper, PCFShadowMap, Mesh, Raycaster, Vector2, MathUtils, Shape, Vector3, type Group } from 'three';
+import { Box3, Box3Helper, PCFShadowMap, Mesh, Raycaster, Vector2, MathUtils, Shape, Vector3, type Group, type Object3D } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { finishes, getDesk } from './catalog';
 import { coverGeometry, coverRotation, deskGeometry, integratedOutletFace, legGeometry, mm, preview, sideFrameGeometry, trayGeometry } from './geometry';
@@ -32,7 +32,8 @@ import type { Contact } from './contact';
 import { riserGeometry, riserSpec, type Riser } from './riser';
 import { ethernetDrawing, ethernetGeometry, ethernetSpec, type EthernetExtender } from './ethernet';
 
-import { pcMountGeometry } from './pcMount';
+import { PcPlacementCue } from './PcPlacementCue';
+import { pcGeometry } from './pcMount';
 
 import { productNames, type Target } from './studio';
 
@@ -197,7 +198,7 @@ function EthernetScene({ deskId, height, extender }: {
 
 function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, monitorDragMode, showJaws, onAdjustment, onContact, onLidMoving,
   renderedLidAngle, setupLoad, cameraReset }: Omit<SceneProps, 'onCameraChange'>) {
-  const { hover, preview: motion, guide } = useSceneDrag(committed, renderedLidAngle, onAdjustment, onContact, onLidMoving,
+  const { hover, preview: motion, guide, pcFeedback } = useSceneDrag(committed, renderedLidAngle, onAdjustment, onContact, onLidMoving,
     cameraReset, monitorDragMode, readOnly);
   const setup = motion ? { ...committed, ...motion } : committed;
   const desk = getDesk(setup.deskId);
@@ -231,6 +232,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
   });
 
   return (
+    <>
     <group ref={modelRef} name="desk">
       {!isolate && casters && [-1, 1].flatMap((side) => levelerPositions.map(({ end, z }) =>
         <CasterScene key={side + '/' + end} x={side * layout.legCenterX} z={z} end={end}
@@ -293,7 +295,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             <Box size={[56, 16, 102]} at={[0, tray.floor + 8, tray.back + desk.tray.depth / 2]} color={colors.frame} />}
           {!isolate && setup.hanger && <HangerScene deskId={setup.deskId} hanger={setup.hanger} finish={setup.finish}
             highlighted={hover?.section === 'hanger'} />}
-          {!isolate && setup.pcMount && <PcMountScene deskId={setup.deskId} mount={setup.pcMount} finish={setup.pcMount.caseFinish ?? setup.finish} />}
+          {!isolate && setup.pcMount && <PcMountScene hasMat={!!setup.magpad} deskId={setup.deskId} mount={setup.pcMount} finish={setup.pcMount.caseFinish ?? setup.finish} />}
           {!isolate && setup.riser && <DeskRiser deskId={setup.deskId} riser={setup.riser} deskFinish={setup.finish}
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
@@ -315,6 +317,9 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
         </group>
       </group>
     </group>
+    {!isolate && pcFeedback && setup.pcMount && <PcPlacementCue deskId={setup.deskId} mount={setup.pcMount}
+      surface={layout.liftY + casterRise(casters)} hasMat={!!setup.magpad} {...pcFeedback} />}
+    </>
   );
 }
 
@@ -323,29 +328,34 @@ const caseColors = {
   white: { grille: '#595d5e', vent: finishes.white.cover },
 };
 
-function PcMountScene({ deskId, mount, finish }: {
+function PcMountScene({ deskId, mount, finish, hasMat }: {
+  hasMat: boolean;
   deskId: Setup['deskId']; mount: NonNullable<Setup['pcMount']>; finish: Setup['finish'];
 }) {
-  const { parts, tower, fasteners, marks } = useMemo(() => pcMountGeometry(deskId, mount), [deskId, mount]);
-  const [x, y, z] = tower.at;
-  const { width, height, depth } = mount;
-  const front = z + depth / 2;
+  const { parts, tower, fasteners, marks } = useMemo(() => pcGeometry(deskId, mount, hasMat), [deskId, mount, hasMat]);
+  // Scale the decorative case details down for compact custom enclosures.
+  const width = Math.max(100, mount.width);
+  const height = Math.max(120, mount.height);
+  const depth = Math.max(100, mount.depth);
+  const front = depth / 2;
   const paint = { ...caseColors[finish], shell: finishes[finish].top, panel: finishes[finish].top, rim: finishes[finish].frame };
   // Reserve the last 5 mm for the fascia and grille inside the collision envelope.
-  return <group name="premium-pc-mount">
-    {mount.model === 'o11d-evo' ? <EvoCase at={tower.at} finish={finish} /> :
-      mount.model ? <MidTowerCase model={mount.model} at={tower.at} finish={finish} /> : <>
-    <Box size={[width - 4, height, depth - 5]} at={[x, y, z - 2.5]} color={paint.shell} />
-    {[-1, 1].map(side =>
-      <Box key={side} size={[2, height - 12, depth - 17]} at={[x + side * (width / 2 - 1), y, z - 2.5]} color={paint.panel} />)}
-    <Box size={[width, height, 2]} at={[x, y, front - 4]} color={paint.rim} />
-    <Box size={[width - 5, height - 5, 1]} at={[x, y, front - 2.5]} color={paint.shell} />
-    <Box size={[width - 28, height - 72, 1]} at={[x, y - 12, front - 1.5]} color={paint.grille} />
-    {Array.from({ length: 24 }, (_, i) =>
-      <Box key={i} size={[width - 32, 3, 1]} at={[x, y - 12 + (i - 11.5) * (height - 72) / 24, front - 0.5]}
-        color={paint.vent} />)}
-    <Box size={[20, 5, 2]} at={[x, y + height / 2 - 24, front - 1]} color="#888888" emissive="#eeeeee" />
-    </>}
+  return <group name="premium-pc-mount" userData={mount.placement ? { dragSection: 'pc' } : {}}>
+    <group name="pc-case" position={tower.at.map(mm) as Point} rotation-y={(mount.rotation ?? 0) * Math.PI / 180}>
+      {mount.model === 'o11d-evo' ? <EvoCase at={[0, 0, 0]} finish={finish} /> :
+        mount.model ? <MidTowerCase model={mount.model} at={[0, 0, 0]} finish={finish} /> : <group scale={[mount.width / width, mount.height / height, mount.depth / depth]}>
+      <Box size={[width - 4, height, depth - 5]} at={[0, 0, -2.5]} color={paint.shell} />
+      {[-1, 1].map(side =>
+        <Box key={side} size={[2, height - 12, depth - 17]} at={[side * (width / 2 - 1), 0, -2.5]} color={paint.panel} />)}
+      <Box size={[width, height, 2]} at={[0, 0, front - 4]} color={paint.rim} />
+      <Box size={[width - 5, height - 5, 1]} at={[0, 0, front - 2.5]} color={paint.shell} />
+      <Box size={[width - 28, height - 72, 1]} at={[0, -12, front - 1.5]} color={paint.grille} />
+      {Array.from({ length: 24 }, (_, i) =>
+        <Box key={i} size={[width - 32, 3, 1]} at={[0, -12 + (i - 11.5) * (height - 72) / 24, front - 0.5]}
+          color={paint.vent} />)}
+      <Box size={[20, 5, 2]} at={[0, height / 2 - 24, front - 1]} color="#888888" emissive="#eeeeee" />
+      </group>}
+    </group>
     {parts.map(({ name, size, at, color }, i) => <Box key={name + i} size={size} at={at} color={color} />)}
     {marks.map((mark, i) => <Box key={i} {...mark} />)}
     {fasteners.map((at, i) => <Fastener key={i} at={at} color="#64676b" />)}
@@ -564,57 +574,24 @@ function CameraRig({ setup, cameraReset, onCameraChange, frame }: Pick<SceneProp
   return null;
 }
 
-// Keep the cue outside the exported desk and follow the live, uncommitted drag.
-function ScreenCue({ index, screen, swivel }: {
-  index: number; screen: Setup['monitors']['screens'][number]; swivel: boolean;
-}) {
-  const ref = useRef<Group>(null);
-  const { scene, gl } = useThree();
+// Project local bounds so the same toolbar placement works for screens and rotated PCs.
+function usePopupAnchor(part?: Object3D, box?: Box3) {
+  const { gl } = useThree();
   const side = useRef<PopupSide | undefined>(undefined);
   const lastAnchor = useRef<string>('');
   const popup = useMemo(() => gl.domElement.closest<HTMLElement>('.popup-mode'), [gl]);
   const center = useMemo(() => new Vector3(), []);
-  const { height } = screenSize(screen);
-  const { depth } = screen;
-  const [housing, setHousing] = useState<Mesh>();
-  useLayoutEffect(() => {
-    const part = scene.getObjectByName('screen-arm-' + (index + 1))?.getObjectByName('generic-monitor-housing');
-    const mesh = part?.children[0];
-    setHousing(mesh instanceof Mesh ? mesh : undefined);
-  }, [scene, index, screen]);
-  const arrow = useMemo(() => {
-    const path = new Shape();
-    path.moveTo(-100, 0);
-    path.lineTo(-76, 6);
-    path.lineTo(-81, -5);
-    path.quadraticCurveTo(0, -37, 81, -5);
-    path.lineTo(76, 6);
-    path.lineTo(100, 0);
-    path.lineTo(86, -21);
-    path.lineTo(84, -11);
-    path.quadraticCurveTo(0, -44, -84, -11);
-    path.lineTo(-86, -21);
-    path.closePath();
-    return path;
-  }, []);
   useFrame(({ camera, size }) => {
-    if (!housing) return;
-    housing.getWorldPosition(center);
-    if (ref.current) {
-      ref.current.position.copy(center);
-      housing.getWorldQuaternion(ref.current.quaternion);
-    }
-    // ScreenCue is keyed by screen. Only a settled pose can change its side.
     if (!popup || popup.dataset.moving || popup.dataset.screenDrag) return;
-    if (!housing.geometry.boundingBox) housing.geometry.computeBoundingBox();
-    const bounds = housing.geometry.boundingBox;
+    if (!part) return;
+    const bounds = box ?? (part instanceof Mesh ? part.geometry.boundingBox : undefined);
     if (!bounds) return;
     camera.updateMatrixWorld();
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
     for (const x of [bounds.min.x, bounds.max.x]) {
       for (const y of [bounds.min.y, bounds.max.y]) {
         for (const z of [bounds.min.z, bounds.max.z]) {
-          center.set(x, y, z).applyMatrix4(housing.matrixWorld).project(camera);
+          center.set(x, y, z).applyMatrix4(part.matrixWorld).project(camera);
           if (Math.abs(center.z) > 1) continue;
           const px = (1 + center.x) * size.width / 2;
           const py = (1 - center.y) * size.height / 2;
@@ -642,6 +619,58 @@ function ScreenCue({ index, screen, swivel }: {
     popup.toggleAttribute('data-near-view', side.current === 'above' && top < 148 && size.width >= 920);
     popup.style.setProperty('--popup-clearance', clearance + 'px');
   });
+}
+
+function PcAnchor({ mount }: { mount: NonNullable<Setup['pcMount']> }) {
+  const { scene } = useThree();
+  const [part, setPart] = useState<Object3D>();
+  useLayoutEffect(() => { setPart(scene.getObjectByName('pc-case')); }, [scene, mount]);
+  const bounds = useMemo(() => new Box3().setFromCenterAndSize(new Vector3(),
+    new Vector3(mm(mount.width), mm(mount.height), mm(mount.depth))), [mount]);
+  usePopupAnchor(part, bounds);
+  return null;
+}
+
+// Keep the cue outside the exported desk and follow the live, uncommitted drag.
+function ScreenCue({ index, screen, swivel }: {
+  index: number; screen: Setup['monitors']['screens'][number]; swivel: boolean;
+}) {
+  const ref = useRef<Group>(null);
+  const { scene } = useThree();
+  const center = useMemo(() => new Vector3(), []);
+  const { height } = screenSize(screen);
+  const { depth } = screen;
+  const [housing, setHousing] = useState<Mesh>();
+  useLayoutEffect(() => {
+    const part = scene.getObjectByName('screen-arm-' + (index + 1))?.getObjectByName('generic-monitor-housing');
+    const mesh = part?.children[0];
+    setHousing(mesh instanceof Mesh ? mesh : undefined);
+  }, [scene, index, screen]);
+  const arrow = useMemo(() => {
+    const path = new Shape();
+    path.moveTo(-100, 0);
+    path.lineTo(-76, 6);
+    path.lineTo(-81, -5);
+    path.quadraticCurveTo(0, -37, 81, -5);
+    path.lineTo(76, 6);
+    path.lineTo(100, 0);
+    path.lineTo(86, -21);
+    path.lineTo(84, -11);
+    path.quadraticCurveTo(0, -44, -84, -11);
+    path.lineTo(-86, -21);
+    path.closePath();
+    return path;
+  }, []);
+  useFrame(() => {
+    if (!housing) return;
+    housing.getWorldPosition(center);
+    if (!housing.geometry.boundingBox) housing.geometry.computeBoundingBox();
+    if (ref.current) {
+      ref.current.position.copy(center);
+      housing.getWorldQuaternion(ref.current.quaternion);
+    }
+  });
+  usePopupAnchor(housing);
   if (!housing) return null;
   return <group ref={ref}>
     <lineSegments raycast={() => {}}>
@@ -687,6 +716,7 @@ function Selection({ monitorDragMode, onPick, selection, selectedScreen, setup, 
     });
     return ()=>helpers.forEach(helper=>{scene.remove(helper);helper.dispose()});
   },[selection,selectedScreen,scene,setup,hideDisplays,isolate]);
+  if (selection === 'pc' && setup.pcMount && !isolate) return <PcAnchor mount={setup.pcMount} />;
   const screen = setup.monitors.screens[selectedScreen];
   if (selection !== 'monitors' || !screen || screen.laptop || hideDisplays || isolate) return null;
   return <ScreenCue key={selectedScreen} index={selectedScreen} screen={screen} swivel={monitorDragMode === 'aim'} />;

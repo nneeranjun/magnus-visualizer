@@ -81,7 +81,7 @@ export function secretlabCart(s: Setup) {
     }
   });
   if (s.riser) colored('Desk riser', s.riser.finish ?? s.finish, '40620197838936', '42057978282072');
-  if (s.pcMount) add('40011220385880', 'Premium PC mount');
+  if (s.pcMount && !s.pcMount.placement) add('40011220385880', 'Premium PC mount');
   if (s.casters) add('43687573913688', 'Lockable casters');
   if (s.ethernet) add('42256604463192', 'Ethernet cable extender');
   if (s.hanger) add('43842708897880', 'Headphone hanger');

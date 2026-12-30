@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
-import { trayGeometry } from './geometry';
+import { deskGeometry, preview, trayGeometry } from './geometry';
 import { monitorCableRoute } from './monitorCables';
-import { pcCases, pcMountGeometry } from './pcMount';
+import { pcCases, pcGeometry } from './pcMount';
 import { powerStripGeometry } from './powerStrip';
 import type { Setup } from './setup';
 
@@ -10,7 +10,7 @@ import type { Setup } from './setup';
 export function pcCableRoutes(setup: Setup) {
   const { pcMount, deskId, monitors, riser } = setup;
   if (!pcMount) return;
-  const { tower } = pcMountGeometry(deskId, pcMount);
+  const { tower } = pcGeometry(deskId, pcMount, !!setup.magpad);
   const [cx, cy, cz] = tower.at;
   const spec = pcMount.model && pcCases[pcMount.model];
   const rear = cz - pcMount.depth / 2;
@@ -22,6 +22,33 @@ export function pcCableRoutes(setup: Setup) {
   // clear by returning toward the desk only above the top of the case.
   function drop(x: number, y: number, lane: number) {
     const bundleX = cx + lane * 8;
+    if (pcMount?.placement === 'desktop') {
+      const slot = deskGeometry(deskId, 0).split - preview.coverCableGap / 2;
+      if (pcMount.rotation === 180) {
+        // Front-facing sockets need a return path around the chassis, not through it.
+        const portX = cx - (x - cx);
+        const portZ = cz + pcMount.depth / 2;
+        const leadZ = portZ + 36 + lane * 2;
+        const sideX = cx + (cx > 0 ? -1 : 1) * (pcMount.width / 2 + 18 + lane);
+        return [new Vector3(portX, y, portZ), new Vector3(portX, y, leadZ),
+          new Vector3(sideX, 24, leadZ), new Vector3(sideX, 16, rear - 10),
+          new Vector3(bundleX, 12, slot), new Vector3(bundleX, -43, slot)];
+      }
+      if (pcMount.rotation === 90 || pcMount.rotation === 270) {
+        const sign = pcMount.rotation === 90 ? -1 : 1;
+        const portX = cx + sign * pcMount.depth / 2;
+        const portZ = cz + sign * (x - cx);
+        const leadX = portX + sign * (40 + lane * 2);
+        return [new Vector3(portX, y, portZ), new Vector3(leadX, y, portZ),
+          new Vector3(leadX, 26, cz - pcMount.width / 2),
+          new Vector3(bundleX, 16, slot + 8), new Vector3(bundleX, 12, slot), new Vector3(bundleX, -43, slot)];
+      }
+      // At the tray seam, turn down into the slot instead of looping over the lid.
+      const leadZ = Math.max(slot, rear - 40);
+      return [new Vector3(x, y, rear), new Vector3(x, y, leadZ),
+        new Vector3(bundleX, Math.min(30, y - 5), slot),
+        new Vector3(bundleX, 12, slot), new Vector3(bundleX, -43, slot)];
+    }
     const leadZ = rear - 55;
     const outside = Math.min(dropZ, leadZ - 12);
     const path = [new Vector3(x, y, rear), new Vector3(x, y, leadZ),
@@ -35,7 +62,7 @@ export function pcCableRoutes(setup: Setup) {
     const route = monitorCableRoute(monitors, index, deskId, riser, strip);
     if (!route) return [];
     const port = route.socketIndex;
-    const gpu = drop(cx + (spec ? spec.gpuX : 0) + (port - 1.5) * 24,
+    const gpu = drop(cx + (spec ? spec.gpuX : 0) + (port - 1.5) * Math.min(24, pcMount.width / 8),
       cy + (spec ? spec.gpuY : -pcMount.height * 0.09), port - 2);
     const exit = gpu[gpu.length - 1];
     // Bypass the single-cord magnetic anchor. Follow both arm guides, leaving
@@ -53,7 +80,7 @@ export function pcCableRoutes(setup: Setup) {
     return [{ arm, inside, gpu, rotation: route.rotation }];
   });
   const socket = strip.sockets[displays.length];
-  const psu = drop(cx + (spec ? spec.psuX : 46), cy + (spec ? spec.psuY : -pcMount.height / 2 + 39), 5);
+  const psu = drop(cx + (spec ? spec.psuX : Math.min(46, pcMount.width / 3)), cy + (spec ? spec.psuY : -pcMount.height / 2 + Math.min(39, pcMount.height / 3)), 5);
   const exit = psu[psu.length - 1];
   const [x, y, z] = socket;
   const inside = [exit, new Vector3(exit.x, bendY, tray.back + 27),
