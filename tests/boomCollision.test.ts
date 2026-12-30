@@ -71,6 +71,7 @@ describe('boom arm collisions', () => {
 
   it('stops an adjusted speaker platform against the boom arm', () => {
     const setup = { ...defaultSetup, boomArm: 'rear' as const, boomX: -455, speakerStands: true as const,
+      speakerPositions: [-597, 597] as [number, number],
       boomPose: { yaw: -25, lower: 50, upper: -29 } };
     expect(contacts(setup)).toEqual([]);
     const result = guardSpeakerAim(setup, 0, { yaw: 100, tilt: 10 });

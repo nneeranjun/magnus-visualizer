@@ -1,6 +1,6 @@
 import { dragMonitorPose } from './armDragPose';
 import { micGeometry } from './microphones';
-import { boomMount, boomPoints, boomRearSlots, boomSpec, defaultBoomPose, defaultSpeakerAim, desktopSpeakerGeometry, nearestRearSlot, speakerMounts, speakers, speakerSpec, type BoomPose, type SpeakerAim } from './audioAccessories';
+import { boomMount, boomPoints, boomRearSlots, boomSpec, defaultBoomPose, defaultSpeakerAim, desktopSpeakerGeometry, nearestRearSlot, speakerMounts, speakerOuterLimit, speakers, speakerSpec, type BoomPose, type SpeakerAim } from './audioAccessories';
 import { Euler } from 'three/src/math/Euler.js';
 import { Matrix4 } from 'three/src/math/Matrix4.js';
 import { Vector3 } from 'three/src/math/Vector3.js';
@@ -15,7 +15,7 @@ import { casterRise } from './casters';
 import { laptopHinge, laptopParts, laptopPreview } from './laptop';
 import type { Point, Setup } from './setup';
 
-type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions' | 'speakerEdgePreview'>;
+type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
 type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'head' | 'clamp' | 'accessory';
 type Axes = [Vector3, Vector3, Vector3];
 
@@ -301,7 +301,7 @@ function boomBodies(model: Model) {
   return bodies;
 }
 
-type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions' | 'speakerEdgePreview'>;
+type SpeakerGeometry = Pick<Model, 'deskId' | 'monitors' | 'riser' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
 
 function speakerBodies(model: SpeakerGeometry) {
   if (!model.speakerStands) return [];
@@ -357,8 +357,7 @@ export function contacts(model: Model) {
     const key = [first, second].sort().join('|');
     if ((found.get(key)?.depth ?? 0) < penetration) found.set(key, { first, second, depth: penetration });
   }
-  // A pinned pair cannot slide around another clamp or riser during a move.
-  if (model.speakerStands && model.speakerEdgePreview && !speakerMounts(model).length) {
+  if (model.speakerStands && !speakerMounts(model).length) {
     record('speaker clamp', 'rear-edge hardware', 1);
   }
   for (const a of pcBodies) {
@@ -704,12 +703,12 @@ export function guardBoomSlide(model: Model, requested: number) {
 
 export function guardSpeakerSlide(model: Model, index: number, requested: number) {
   const mounts = speakerMounts(model);
-  if (model.speakerEdgePreview || mounts.length !== 2) return { positions: model.speakerPositions, hit: undefined };
+  if (mounts.length !== 2) return { positions: model.speakerPositions, hit: undefined };
   const positions: [number, number] = [mounts[0].x, mounts[1].x];
-  const outer = Math.floor(getDesk(model.deskId).width / 2 - speakerSpec.width / 2 - 3);
+  const outer = speakerOuterLimit(model.deskId);
   const inner = speakerSpec.width / 2 + 3;
   const sign = index === 0 ? -1 : 1;
-  const end = sign * Math.max(inner, Math.min(outer, Math.round(sign * requested)));
+  const end = sign * Math.max(inner, Math.min(outer, sign * requested));
   const direction = Math.sign(end - positions[index]);
   const obstacles = [...deskBodies(model), ...displayBodies(model), ...boomBodies(model)];
   if (model.riser) {
@@ -724,7 +723,7 @@ export function guardSpeakerSlide(model: Model, index: number, requested: number
   const boomX = model.boomArm === 'rear' ? nearestRearSlot(boomRearSlots(model), model.boomX ?? 0) : undefined;
   const clampClearance = (boomSpec.clampWidth + speakerSpec.clampWidth) / 2 + 3;
   while (positions[index] !== end) {
-    const next = positions[index] + direction;
+    const next = Math.abs(end - positions[index]) <= 1 ? end : positions[index] + direction;
     const candidate: [number, number] = [...positions];
     candidate[index] = next;
     const trial = { ...model, speakerPositions: candidate };

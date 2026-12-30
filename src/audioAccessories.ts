@@ -24,10 +24,9 @@ export const speakerSpec = {
   platformDepth: 200,
   maxLoad: 10,
   maxTilt: 10,
-  endInset: 100,
   clampWidth: 52, // Estimated from product photos.
   // Assembly guide, step 1. Use the 4-inch label measured to the outer clamp edge.
-  previewEdgeGap: 4 * 25.4,
+  minimumEdgeGap: 4 * 25.4,
   pivotZ: 24,
   manual: 'https://assets.secretlab.co/assets/secretlab-magnus-speaker-stand-mount-assembly-guide-and-user-manual-en.pdf#page=4',
 } as const;
@@ -93,7 +92,7 @@ export function boomPoints({ yaw, lower, upper, fold = 0, micTilt = -10 }: BoomP
   return { base, elbow, hinge, tip, head, wrist, roll: Math.PI * fold, pitch: micTilt * radians * fold };
 }
 
-type SpeakerSetup = Pick<Setup, 'speakerEdgePreview' | 'deskId' | 'monitors' | 'riser'>;
+type SpeakerSetup = Pick<Setup, 'deskId' | 'monitors' | 'riser'>;
 
 function rearObstacles({ deskId, monitors, riser }: SpeakerSetup, includeHinges = true) {
   const hingeX = trayGeometry(deskId).length / 2 - 37;
@@ -113,21 +112,20 @@ function rearObstacles({ deskId, monitors, riser }: SpeakerSetup, includeHinges 
   return occupied;
 }
 
+export function speakerOuterLimit(deskId: Setup['deskId']) {
+  return getDesk(deskId).width / 2 - speakerSpec.minimumEdgeGap - speakerSpec.clampWidth / 2;
+}
+
 export function speakerMounts(setup: SpeakerSetup & Pick<Setup, 'speakerPositions'>) {
-  const desk = getDesk(setup.deskId);
   const { split } = deskGeometry(setup.deskId, 0);
-  const occupied = rearObstacles(setup, !setup.speakerEdgePreview);
+  const occupied = rearObstacles(setup, false);
   const halfClamp = speakerSpec.clampWidth / 2;
   const clear = (x: number) => occupied.every(item => Math.abs(item.x - x) >= item.half + halfClamp + 3);
-  if (setup.speakerEdgePreview) {
-    const center = desk.width / 2 - speakerSpec.previewEdgeGap - halfClamp;
-    return clear(-center) && clear(center) ? [{ x: -center, z: split }, { x: center, z: split }] : [];
-  }
-  const preferred = desk.width / 2 - speakerSpec.endInset;
+  const outer = speakerOuterLimit(setup.deskId);
   const mounts = [-1, 1].flatMap((side, index) => {
-    const outer = setup.speakerPositions ? Math.floor(desk.width / 2 - speakerSpec.width / 2 - 3) : preferred;
     const inner = speakerSpec.width / 2 + 3;
-    const desired = bound(Math.abs(setup.speakerPositions?.[index] ?? preferred), inner, outer);
+    const desired = bound(Math.abs(setup.speakerPositions?.[index] ?? outer), inner, outer);
+    if (clear(side * desired)) return [{ x: side * desired, z: split }];
     let best: number | undefined;
     for (let along = inner; along <= outer; along++) {
       const x = side * along;
