@@ -1,7 +1,7 @@
 import WebcamScene from './WebcamScene';
 import { monitorWallpaper } from './monitorWallpaper';
 import { ergoArchScreenIndex } from './ergoArch';
-import { useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo } from 'react';
 import { BufferGeometry, Float32BufferAttribute, Matrix4, Path, Quaternion, Shape, Vector3 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mm } from './geometry';
@@ -17,10 +17,15 @@ import type { Point, Setup } from './setup';
 const ink = { shell: '#262a2c', joints: '#3b4143', panel: '#142026', sheath: '#171a1c', bolts: '#899193', accent: '#7e3030' };
 const metres = (point: Point) => point.map(mm) as Point;
 
+const ArmTint=createContext('black');
+function HardwareMaterial(props:{color:string;metalness?:number;roughness?:number}) {
+  return <meshStandardMaterial {...props} emissive={useContext(ArmTint)}/>;
+}
+
 function Solid({ position, size, color = ink.shell }: { position: Point; size: Point; color?: string }) {
   return <mesh position={metres(position)} castShadow receiveShadow>
     <boxGeometry args={metres(size)} />
-    <meshStandardMaterial color={color} metalness={0.28} roughness={0.6} />
+    <HardwareMaterial color={color} metalness={0.28} roughness={0.6} />
   </mesh>;
 }
 
@@ -30,7 +35,7 @@ function Housing({ size, position, color, radius }: { size: Point; position: Poi
     [width, height, depth, radius]);
   useEffect(() => () => shape.dispose(), [shape]);
   return <mesh geometry={shape} position={metres(position)} castShadow receiveShadow>
-    <meshStandardMaterial color={color} metalness={0.28} roughness={0.6} />
+    <HardwareMaterial color={color} metalness={0.28} roughness={0.6} />
   </mesh>;
 }
 
@@ -41,7 +46,7 @@ function Round({ at, radius, height, color = ink.joints, face = 'up' }: {
     <mesh position={metres(at)} rotation-x={face === 'rear' ? Math.PI / 2 : 0}
       rotation-z={face === 'side' ? Math.PI / 2 : 0} castShadow receiveShadow>
       <cylinderGeometry args={[mm(radius), mm(radius), mm(height), 40]} />
-      <meshStandardMaterial color={color} metalness={0.42} roughness={0.56} />
+      <HardwareMaterial color={color} metalness={0.42} roughness={0.56} />
     </mesh>
   );
 }
@@ -114,7 +119,7 @@ function TiltHinge({ heavy, color }: { heavy: boolean; color: string }) {
       <Round at={[side * 2.75, 0, 0]} radius={5} height={0.5} face="side" color={ink.bolts} />
       <mesh position-x={mm(side * 3.05)} rotation-z={Math.PI / 2}>
         <cylinderGeometry args={[mm(2.4), mm(2.4), mm(0.2), 6]} />
-        <meshStandardMaterial color={ink.sheath} />
+        <HardwareMaterial color={ink.sheath} />
       </mesh>
     </group>)}
   </group>;
@@ -158,7 +163,7 @@ function Vesa({ screen, heavy, color }: { screen: Monitor; heavy: boolean; color
       </> : <>
         <mesh position-z={mm(plateBack)} castShadow receiveShadow>
           <extrudeGeometry args={[shape, { depth: mm(4), bevelEnabled: false }]} />
-          <meshStandardMaterial color={color} metalness={0.46} roughness={0.55} />
+          <HardwareMaterial color={color} metalness={0.46} roughness={0.55} />
         </mesh>
         {heavy && <group name="heavy-duty-vesa-handle">
           {[-1, 1].map(side => <group key={side}>
@@ -243,8 +248,8 @@ function Display({ screen, index, highlighted, fineAdjustments }: {
   );
 }
 
-export default function MonitorScene({ setup, hideDisplays, monitorDragMode, hover }: {
-  setup: Setup; hideDisplays: boolean; monitorDragMode: MonitorDragMode; hover: ReturnType<typeof useSceneDrag>['hover'];
+export default function MonitorScene({ selectedMount,setup, hideDisplays, monitorDragMode, hover }: {
+  selectedMount?:number;setup: Setup; hideDisplays: boolean; monitorDragMode: MonitorDragMode; hover: ReturnType<typeof useSceneDrag>['hover'];
 }) {
   const { monitors: layout, deskId, finish } = setup;
   const rigs = layout.screens.map((_, index) => screenRig(layout, index, deskId, setup.riser));
@@ -257,11 +262,16 @@ export default function MonitorScene({ setup, hideDisplays, monitorDragMode, hov
       const { pivot, mount, elbow, vesa } = rig;
       const heavy = mount === 'heavy';
       const white = (setup.armFinish ?? finish) === 'white' && (mount === 'single' || mount === 'dual');
-      const color = white ? '#ddddda' : ink.shell;
-      const sheathColor = white ? color : ink.sheath;
-      const clampColor = hoveredClamp === rig.key ? '#83ad9e' : color;
-      const highlighted = hover?.index === index && (hover.section === 'screen' || monitorDragMode === 'position' && hover.section === 'clamp');
+      const active=rig.key===selectedMount;
+      const over=hoveredClamp===rig.key;
+      const tint=over?'#14a98a':active?'#08785e':'black';
+      const color = over?'#54ffdc':active?'#21e4b3':white ? '#ddddda' : ink.shell;
+      const sheathColor = over||active?'#17685d':white ? color : ink.sheath;
+      const clampColor = color;
+      const highlighted = hover?.index === index && hover.section === 'screen';
       return <group key={index} name={'screen-arm-' + (index + 1)}>
+        <ArmTint.Provider value={tint}>
+        <group userData={{dragIndex:index,dragSection:'clamp'}}>
         {index === rig.key && <Clamp rig={rig} color={clampColor} />}
         {mount === 'vertical' && <Solid size={[49, 36, 31]} position={pivot} color={color} />}
         <group userData={{ dragIndex: rig.key, dragSection: 'clamp' }}>
@@ -279,6 +289,10 @@ export default function MonitorScene({ setup, hideDisplays, monitorDragMode, hov
         </group>
         <group position={metres(vesa)} rotation={headRotation(screen.pose)}>
           <Vesa screen={screen} heavy={heavy} color={color} />
+        </group>
+        </group>
+        </ArmTint.Provider>
+        <group position={metres(vesa)} rotation={headRotation(screen.pose)}>
           {setup.webcam && index === ergoArchIndex &&
             <WebcamScene screen={screen} id={setup.webcam} lightHeight={setup.ergoArchHeight ?? 0}/>}
           {index === ergoArchIndex && <ErgoArchScene screen={screen}

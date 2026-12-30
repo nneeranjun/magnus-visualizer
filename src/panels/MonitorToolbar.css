@@ -16,20 +16,31 @@
   margin-left:4px;
   border-left:var(--border);
 }
-.tool-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); flex:1; gap:3px }
-.pc-toolbar .tool-strip { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr) }
-.tool-strip button {
+.pc-toolbar .tool-strip { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); flex:1; gap:3px }
+.tool-strip {display:flex;gap:3px;flex:1;align-items:center}
+.tool-strip button,.tool-strip select {
   display:flex;
-  flex-direction:column;
   align-items:center;
   justify-content:center;
-  gap:4px;
-  height:48px;
+  gap:5px;
+  height:36px;
+  padding:0 6px;
   font-size:13px;
   font-weight:500;
-  border-radius:11px;
+  border-radius:9px;
+  min-width:0;
+  flex:auto;
 }
-.tool-strip svg { width:19px; height:19px; stroke-width:1.7 }
+.tool-strip select {background:#282b31;color:white;border:var(--border);flex:none}
+.screen-toolbar .tool-strip button:last-child {flex:none;width:32px}
+.tool-strip svg {width:16px;height:16px}
+.screen-menu {position:absolute;right:0;top:calc(100% + 4px);display:grid;padding:5px;background:#17181c;border:var(--border);border-radius:12px;box-shadow:0 8px 20px #0005}
+.screen-menu button {text-align:left;font-size:13px;min-height:36px;border-radius:7px;padding:0 12px}
+.popup-mode[data-below] .screen-menu {top:auto;bottom:calc(100% + 4px)}
+.mount-head:has(.mount-toggle[aria-pressed=true]) {background:#1b304c;color:#a8cfff}
+@media(max-width:355px), (min-width:761px) and (max-width:805px) {
+  .tool-strip button:not(:last-child) svg {display:none}
+}
 .monitor-toolbar button:hover { background:#ffffff12 }
 .tool-strip button[aria-pressed=true] { color:#80b6ff; background:#1b304c }
 @media(max-width:760px), (max-width:1024px) and (orientation:portrait), (max-height:480px) {
@@ -50,7 +61,8 @@
   main:has(.monitor-toolbar) .dock {
     max-height:calc(100% - var(--sheet,0px) - 3 * var(--edge) - var(--tool-space));
   }
-  .monitor-dismiss, main:has(.monitor-toolbar) .swivel-tip { display:none }
+  .monitor-toolbar .screen-menu {top:auto;bottom:calc(100% + 4px)}
+  .tool-strip button,.tool-strip select {height:44px}
   .tool-strip { gap:0 }
   .tool-strip svg { width:18px; height:18px }
   @media(min-width:560px) and (max-height:480px) {
@@ -68,8 +80,8 @@
 @media (min-width:761px) and (min-height:481px) and (orientation:landscape),
        (min-width:1025px) and (min-height:481px) {
   .popup-mode .monitor-toolbar {
-    --popup-width:min(292px, 100% - var(--frame-left) - 18px);
-    --anchor-y:calc(var(--screen-top, 148px) - 78px);
+    --popup-width:min(284px, 100% - var(--frame-left) - 18px);
+    --anchor-y:calc(var(--screen-top, 148px) - 64px);
     display:flex;
     align-items:center;
     width:var(--popup-width);
@@ -78,6 +90,9 @@
     left:clamp(calc(var(--frame-left) + 8px), calc(var(--screen-x, 70%) - var(--popup-width) / 2), calc(100% - var(--popup-width) - var(--right-gap, 10px)));
     top:clamp(var(--popup-clearance, 70px), var(--anchor-y), calc(100% - 72px));
   }
+  .screen-toolbar .tool-strip {gap:1px}
+  .screen-toolbar .tool-strip button {padding-inline:4px;gap:3px}
+  .screen-toolbar .tool-strip select {padding-inline:3px}
   .popup-mode .pc-toolbar { --popup-width:min(342px, 100% - var(--frame-left) - 18px) }
   .popup-mode[data-near-view] .monitor-toolbar { --right-gap:146px }
   .popup-mode[data-below] .monitor-toolbar { --anchor-y:calc(var(--screen-bottom) + 16px) }

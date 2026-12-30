@@ -1,9 +1,8 @@
-import { useNotice } from './useNotice';
 import { type ReactNode } from 'react';
 import type { DeskId } from './catalog';
 import { acceptsLaptop } from './laptop';
-import { changeDualMount, offersDualMount, changeMountedDevice, changeMountSurface, changeSingleMount, changeMonitorSize, fitsSize, monitorProblem, mountSpecs, screenRig, sizes, supportsRiserMount,
-  sizeRatios, type MonitorLayout, type ScreenSize } from './monitors';
+import { clampKey, changeMountedDevice, changeMountSurface, changeSingleMount, fitsSize, mountSpecs, screenRig, supportsRiserMount,
+  type MonitorLayout } from './monitors';
 import type { Riser } from './riser';
 
 interface Props {
@@ -29,83 +28,46 @@ function SelectField({ label, children, value, onChange }: {
 
 export default function MonitorEditor({ layout, deskId, riser, selected, onSelect, changeLayout, mountOptions,
   onInspect, onFineAdjustments }: Props) {
-  const [error, setError] = useNotice();
   const index = Math.min(selected, layout.screens.length - 1);
   const screen = layout.screens[index];
   if (!screen) return null;
   const rig = screenRig(layout, index, deskId, riser);
-  const mount = mountSpecs[rig.mount];
 
   const sizeLimit = (kind: typeof rig.mount) => {
     const { minSize, maxSize } = mountSpecs[kind];
     return (minSize ? minSize + '–' : 'up to ') + maxSize + '″';
   };
+  const siblings = layout.screens.map((_, i) => i).filter(i => clampKey(layout, i) === rig.key);
   const other = layout.singleMount === 'single' ? 'heavy' : 'single';
-  const invalidPair = offersDualMount(layout.preset) && layout.screens.some(s => !s.laptop && !fitsSize(s.diagonal, 'dual'));
-
-  function selectSize(diagonal: ScreenSize) {
-    if (diagonal === screen.diagonal && sizeRatios[diagonal] === screen.ratio) return;
-    const next = changeMonitorSize(layout, index, diagonal);
-    if (!next) return;
-    const problem = monitorProblem(next.screens[index]);
-    setError(problem ?? '');
-    if (!problem) changeLayout(next);
-  }
 
   return <div className="monitor-editor">
-    {offersDualMount(layout.preset) && <div role="group" aria-label="Monitor arms">
-      <div className="section-line"><strong>Monitor arms</strong></div>
-      <div className="monitor-tabs arm-options">
-        {([undefined, 'separate'] as const).map(mode =>
-          <button key={mode ?? 'shared'} type="button" className="button" aria-pressed={layout.dualMount === mode}
-            disabled={invalidPair && layout.dualMount !== mode}
-            onClick={() => { if (layout.dualMount !== mode) changeLayout(changeDualMount(layout, mode)); }}>
-            <svg width="56" height="24" viewBox="0 0 56 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-              <rect x="3" y="2" width="23" height="13" rx="2" />
-              <rect x="30" y="2" width="23" height="13" rx="2" />
-              <path d={mode ? 'M14 15v7m-5 0h10M42 15v7m-5 0h10' : 'M14 15v3h28v-3M28 18v4m-5 0h10'} />
-            </svg>
-            <strong>{mode ? 'Two single arms' : 'Dual arm'}</strong>
-            <span>{mode ? 'Separate clamps' : 'Shared clamp'}</span>
-          </button>)}
-      </div>
-      {invalidPair && <p className="monitor-warnings">Correct the saved screen size before switching arms.</p>}
-    </div>}
-    {layout.screens.length > 1 && <div className="monitor-tabs" role="group" aria-label="Screen to edit">
-      {layout.screens.map((item, i) =>
+    {siblings.length > 1 && <div className="monitor-tabs" role="group" aria-label="Screen to edit">
+      {siblings.map((i, k) =>
         <button key={i} type="button" className="button" aria-pressed={i === index}
-          onClick={() => { onSelect(i); setError(''); }}>
-          {item.laptop ? 'Laptop' : 'Screen'} {i + 1}{item.laptop ? '' : ' · ' + item.diagonal + ' in'}
+          onClick={() => onSelect(i)}>
+          {layout.screens[i].laptop ? 'Laptop' : 'Screen'} {k + 1}{layout.screens[i].laptop ? '' : ' · ' + layout.screens[i].diagonal + '″'}
         </button>,
       )}
     </div>}
     <div className="monitor-columns" key={index}>
-      {!screen.laptop && <div className="monitor-card">
-        <div className="section-line"><strong>Screen size</strong><span>{screen.diagonal}″</span></div>
-        <p className="arm-limits">{mount.name.replace('MAGNUS ', '')} · {sizeLimit(rig.mount)}</p>
-        <div className="size-grid" role="group" aria-label="Screen size">
-          {sizes.map(size => <button className="button" key={size} disabled={!fitsSize(size, rig.mount)} aria-pressed={size === screen.diagonal}
-            onClick={() => selectSize(size)}>{size}″</button>)}
-        </div>
-        {!fitsSize(screen.diagonal, rig.mount) && <p className="monitor-warnings">Saved size outside this arm’s range. Choose {sizeLimit(rig.mount)}.</p>}
-        {error && <p role="alert" className="monitor-warnings">{error}</p>}
-      </div>}
-      {acceptsLaptop(rig.mount) && <SelectField label="Mounted device" value={screen.laptop ? 'laptop' : 'monitor'}
-        onChange={(value) => changeLayout(changeMountedDevice(layout, index, value === 'laptop'))}>
-        <option value="monitor">Monitor</option><option value="laptop">Laptop Mount Attachment</option>
-      </SelectField>}
-      {mountOptions}
-      {!screen.laptop && layout.screens.length === 1 && <SelectField label="Mount model" value={layout.singleMount}
-        onChange={(value) => { setError(''); changeLayout(changeSingleMount(layout, value === 'heavy' ? 'heavy' : 'single')); }}>
-        <option value="single" disabled={!fitsSize(screen.diagonal, 'single')}>Single Monitor Arm</option>
-        <option value="heavy" disabled={layout.mountSurface === 'riser' || !fitsSize(screen.diagonal, 'heavy')}>Heavy Duty Monitor Arm</option>
-      </SelectField>}
-      {!screen.laptop && layout.screens.length === 1 && !fitsSize(screen.diagonal, other) &&
-        <small className="secondary">{mountSpecs[other].name.replace('MAGNUS ', '')} · {sizeLimit(other)}</small>}
-      {riser && supportsRiserMount(layout) && <SelectField label="Mounting surface" value={layout.mountSurface ?? 'desk'}
-        onChange={(value) => changeLayout(changeMountSurface(layout, value === 'riser' ? 'riser' : undefined))}>
-        <option value="desk">Desktop</option><option value="riser">Desk riser</option>
-      </SelectField>}
+      <div className="mount-options">
+        {acceptsLaptop(rig.mount) && <SelectField label="Mounted device" value={screen.laptop ? 'laptop' : 'monitor'}
+          onChange={(value) => changeLayout(changeMountedDevice(layout, index, value === 'laptop'))}>
+          <option value="monitor">Monitor</option><option value="laptop">Laptop Mount Attachment</option>
+        </SelectField>}
+        {(rig.mount === 'single' || rig.mount === 'dual') && mountOptions}
+        {!screen.laptop && layout.screens.length === 1 && <SelectField label="Mount model" value={layout.singleMount}
+          onChange={(value) => { changeLayout(changeSingleMount(layout, value === 'heavy' ? 'heavy' : 'single')); }}>
+          <option value="single" disabled={!fitsSize(screen.diagonal, 'single')}>Single Monitor Arm</option>
+          <option value="heavy" disabled={layout.mountSurface === 'riser' || !fitsSize(screen.diagonal, 'heavy')}>Heavy Duty Monitor Arm</option>
+        </SelectField>}
+        {!screen.laptop && layout.screens.length === 1 && !fitsSize(screen.diagonal, other) &&
+          <small className="secondary">{mountSpecs[other].name.replace('MAGNUS ', '')} · {sizeLimit(other)}</small>}
+        {riser && supportsRiserMount(layout) && <SelectField label="Mounting surface" value={layout.mountSurface ?? 'desk'}
+          onChange={(value) => changeLayout(changeMountSurface(layout, value === 'riser' ? 'riser' : undefined))}>
+          <option value="desk">Desktop</option><option value="riser">Desk riser</option>
+        </SelectField>}
+      </div>
       <div className="monitor-tools">
         <button type="button" className="button" onClick={onInspect}>Inspect clamps</button>
         <button type="button" className="button" onClick={onFineAdjustments}>Fine adjustments</button>

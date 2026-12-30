@@ -1,3 +1,4 @@
+import { orderedMounts, reorderMount } from './mounts';
 import { ergoArchGeometry, ergoArchSpec } from './ergoArch';
 import { foldedMicDrag, boomLimits, boomMount, boomPoints, boomRearSlots, bound, defaultBoomPose, defaultSpeakerAim, nearestRearSlot, speakerMounts, speakerSpec, type SpeakerAim } from './audioAccessories';
 import { useThree } from '@react-three/fiber';
@@ -82,7 +83,7 @@ export function closestPosition(min: number, max: number, initial: number, targe
 export function useSceneDrag(
   setup: Setup,
   renderedLidAngle: RefObject<number | null>,
-  onCommit: (before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide) => void,
+  onCommit: (before: Adjustment, update: Adjustment, index: number, snap?: SnapGuide, movedMount?: boolean) => void,
   onContact: (hit?: Contact) => void,
   onLidMoving: () => void,
   cameraReset: number,
@@ -430,16 +431,36 @@ export function useSceneDrag(
         const rig = screenRig(layout, index, deskId, riser);
         const pose = swivelStart ?? layout.screens[index].pose;
         const translated = (point: readonly [number, number, number]) => new Vector3(...point).multiplyScalar(mm(1)).add(atDeskTop);
-        if (section === 'clamp') {
+        if (section === 'clamp' || (section === 'screen' && monitorDragMode === 'slide')) {
           const projected = (value: number) => pixel(hit.clone().add(new Vector3(mm(value - rig.clampX), 0, 0)));
           const min = rig.origin - rig.limit;
           const max = rig.origin + rig.limit;
           const sideways = Math.abs(projected(max)[0] - projected(min)[0]) > 12;
           const project = (value: number): Pixel => sideways ? [projected(value)[0], 0] : projected(value);
           const anchor = project(rig.clampX);
+          const model = collisionModel(initial);
+          const order = orderedMounts(model);
+          const start = order.findIndex(group => group.key === rig.key);
+          // Keep thresholds relative to pointer-down, even after a preview swap.
+          const swaps = new Map<number, Setup['monitors'] | undefined>();
+          let swapped = false;
           return (current, x, y) => {
             const currentX = screenRig(current.monitors, index, deskId, riser).clampX;
             const position = closestPosition(min, max, currentX, [anchor[0] + x, anchor[1] + (sideways ? 0 : y)], project);
+            const indexAfter = order.filter(group => group.key !== rig.key &&
+              Math.min(max - 1, Math.max(min + 1, group.x + rig.origin)) < position).length;
+            if (indexAfter !== start) {
+              if (!swaps.has(indexAfter)) swaps.set(indexAfter, reorderMount(model, rig.key, indexAfter));
+              const next = swaps.get(indexAfter);
+              if (next) {
+                swapped = true;
+                return { update: { ...current, monitors: next }, hit: undefined };
+              }
+            }
+            if (swapped) {
+              swapped = false;
+              current = initial;
+            }
             return check(current, { ...current.monitors, clampPositions: {
               ...current.monitors.clampPositions, [rig.key]: position - rig.origin,
             } });
@@ -607,7 +628,7 @@ export function useSceneDrag(
       setGuide(undefined);
       cursor(null);
       if (save && complete.moved) onCommit({ monitors: layout, height, cover, riser, hanger, pcMount, hub, audioInterface, laptop, deviceOffset, boomX, boomPose, speakerAim, speakerPositions, ergoArchHeight },
-        complete.update, complete.index >= 0 && complete.section !== 'speaker-aim' && complete.section !== 'speaker-slide' && complete.section !== 'light-height' ? complete.index : -1, complete.guide);
+        complete.update, complete.index >= 0 && complete.section !== 'speaker-aim' && complete.section !== 'speaker-slide' && complete.section !== 'light-height' ? complete.index : -1, complete.guide, complete.section === 'clamp' || (complete.section === 'screen' && monitorDragMode === 'slide'));
     }
 
     function pointerUp(event: PointerEvent) {

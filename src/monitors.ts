@@ -96,7 +96,12 @@ export const presets = {
 export type Preset = keyof typeof presets;
 export const presetIds = Object.keys(presets) as Preset[];
 
+export const mountTypes = ['single', 'dual', 'superwide', 'stacked', 'quad'] as const;
+export type MountType = typeof mountTypes[number];
+
 export interface MonitorLayout {
+  // Mixed layouts keep screen indices in creation order. Clamp positions determine display order.
+  mounts?: MountType[];
   preset: Preset;
   singleMount: SingleMount;
   dualMount?: 'separate';
@@ -149,9 +154,10 @@ export function offersDualMount(preset: Preset): preset is keyof typeof separate
   return preset === 'dual' || preset === 'portrait';
 }
 
-type LayoutChoice = Pick<MonitorLayout, 'preset' | 'singleMount' | 'dualMount'>;
+type LayoutChoice = Pick<MonitorLayout, 'preset' | 'singleMount' | 'dualMount' | 'mounts'>;
 
-function slotsFor({ preset, dualMount }: LayoutChoice) {
+function slotsFor({ preset, dualMount, mounts }: LayoutChoice) {
+  if (mounts) return mounts.flatMap(type => layouts[type]);
   return dualMount === 'separate' && offersDualMount(preset) ? separateArms[preset] : layouts[preset];
 }
 
@@ -224,6 +230,11 @@ export function makeLayout(preset: Preset, singleMount: SingleMount = layouts[pr
   };
 }
 
+export function defaultArmLayout(layout: MonitorLayout): MonitorLayout {
+  if (!layout.mounts) return makeLayout(layout.preset, layout.singleMount, layout.dualMount);
+  return { ...layout, screens: layout.mounts.flatMap(type => makeLayout(type).screens) };
+}
+
 export function changeDualMount(layout: MonitorLayout, dualMount: MonitorLayout['dualMount']): MonitorLayout {
   if (!offersDualMount(layout.preset) || layout.dualMount === dualMount) return layout;
   if (layout.screens.some(s => !s.laptop && !fitsSize(s.diagonal, dualMount === 'separate' ? 'single' : 'dual'))) return layout;
@@ -270,6 +281,13 @@ export function monitorProblem(screen: Monitor): string | undefined {
 }
 
 export function clampKey(layout: MonitorLayout, index: number) {
+  if (layout.mounts) {
+    let key = 0;
+    for (const type of layout.mounts) {
+      if (index < key + layouts[type].length) return key;
+      key += layouts[type].length;
+    }
+  }
   const slots = slotsFor(layout);
   const slot = slots[index];
   return slots.findIndex((item) => item.mount === slot.mount && item.clamp === slot.clamp);
@@ -285,7 +303,7 @@ export function supportsRiserMount(layout: MonitorLayout) {
 
 export function changeMountSurface(layout: MonitorLayout, surface: MonitorLayout['mountSurface']): MonitorLayout {
   if (surface === layout.mountSurface || (surface && !supportsRiserMount(layout))) return layout;
-  return { ...layout, mountSurface: surface, clampPositions: undefined, clampShift: 0 };
+  return { ...layout, mountSurface: surface, clampPositions: layout.mounts ? layout.clampPositions : undefined, clampShift: 0 };
 }
 
 export function clampPosition(layout: MonitorLayout, index: number, deskId: DeskId, riser?: Riser) {
@@ -364,15 +382,20 @@ export function parseMonitorLayout(value: unknown): MonitorLayout {
   if (!record(value)) throw new Error('This setup contains an invalid monitor layout.');
   const preset = presetIds.find((id) => value.preset === id);
   const singleMount = value.singleMount;
+  const mounts = value.mounts;
+  if (mounts !== undefined && (preset !== 'empty' || !Array.isArray(mounts) ||
+      mounts.length < 2 || mounts.length > 26 || !mounts.every(type => mountTypes.includes(type)))) {
+    throw new Error('This setup contains invalid monitor mounts.');
+  }
   if (!preset || (singleMount !== 'single' && singleMount !== 'heavy') || !number(value.clampShift, -220, 220) ||
-      !Array.isArray(value.screens) || value.screens.length !== layouts[preset].length) {
+      !Array.isArray(value.screens) || value.screens.length !== (mounts ? slotsFor({ preset, singleMount, mounts }).length : layouts[preset].length)) {
     throw new Error('This setup contains an invalid monitor layout.');
   }
   const dualMount = value.dualMount;
   if (dualMount !== undefined && (dualMount !== 'separate' || !offersDualMount(preset))) {
     throw new Error('This setup contains an invalid dual monitor mount.');
   }
-  const choice: LayoutChoice = { preset, singleMount, ...(dualMount && { dualMount }) };
+  const choice: LayoutChoice = { preset, singleMount, ...(mounts && { mounts }), ...(dualMount && { dualMount }) };
   const screens = value.screens.map((item: unknown, index): Monitor => {
     if (!record(item)) throw new Error('This setup contains invalid monitor data.');
     const { diagonal, width, height, depth, bezel, radius, mass, vesa, offsetX, offsetY, recess } = item;

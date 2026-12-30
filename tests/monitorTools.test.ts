@@ -35,6 +35,15 @@ describe('Monitor toolbar', () => {
     expect(tiltPose(pose, 'heavy', 100)).toEqual({ ...pose, tilt: -20 });
   });
 
+  it('preserves portrait orientation when resetting the viewing angle', () => {
+    const monitors = makeLayout('single');
+    const pose = { ...monitors.screens[0].pose, roll: 90 };
+    const adjusted = withPose(monitors, 0, { ...pose, yaw: 5 });
+    const reset = resetMonitor({ ...defaultSetup, monitors: adjusted }, 0);
+    expect(reset.hit).toBeUndefined();
+    expect(reset.monitors.screens[0].pose).toEqual(pose);
+  });
+
   it('keeps an unchanged reset out of the undo history', () => {
     const monitors = makeLayout('dual');
     expect(resetMonitor({ ...defaultSetup, monitors }, 0).monitors).toBe(monitors);
