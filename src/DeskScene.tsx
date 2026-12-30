@@ -1,3 +1,6 @@
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { popupSide, type PopupSide } from './monitorPopup';
 import { listenForSceneTap } from './sceneTap';
 import MidTowerCase from './MidTowerCase';
@@ -483,7 +486,7 @@ export function cameraFor(view: View, setup: Setup, aspect: number): CameraPose 
   const framing = Math.max(1, 1.33 / aspect);
   const distance = widthFactor * framing;
   const screens = setup.monitors.screens.length > 0;
-  const tall = setup.monitors.preset === 'quad' || setup.monitors.preset === 'stacked';
+  const tall = setup.monitors.mounts?.some(m => m === 'stacked' || m === 'quad') || setup.monitors.preset === 'quad' || setup.monitors.preset === 'stacked';
   const focus = screens ? (tall ? 0.77 : 0.58) : 0.52;
   const viewDistance = screens ? distance * (tall ? 1.42 : 1.26) : distance * 1.04;
   switch (view) {
@@ -671,12 +674,34 @@ function ScreenCue({ index, screen, swivel }: {
     }
   });
   usePopupAnchor(housing);
-  if (!housing) return null;
+  // Follow the front bezel on both flat and curved screens. Each column of
+  // panelGeometry starts with the two front vertices, then the back pair.
+  const border = useMemo(() => {
+    if (!housing) return;
+    const vertices = housing.geometry.getAttribute('position');
+    const points: number[] = [];
+    function join(a: number, b: number) {
+      for (const i of [a, b]) points.push(vertices.getX(i), vertices.getY(i), vertices.getZ(i) + mm(1));
+    }
+    join(0, 1);
+    for (let i = 4; i < vertices.count; i += 4) {
+      join(i - 4, i);
+      join(i - 3, i + 1);
+    }
+    join(vertices.count - 4, vertices.count - 3);
+    const geometry = new LineSegmentsGeometry().setPositions(points);
+    const material = new LineMaterial({ color: 0x58baff, linewidth: 2.5, toneMapped: false, depthWrite: false });
+    const line = new LineSegments2(geometry, material);
+    line.raycast = () => {};
+    return line;
+  }, [housing]);
+  useEffect(() => () => {
+    border?.geometry.dispose();
+    border?.material.dispose();
+  }, [border]);
+  if (!border) return null;
   return <group ref={ref}>
-    <lineSegments raycast={() => {}}>
-      <edgesGeometry args={[housing.geometry, 30]} />
-      <lineBasicMaterial color="#439bff" toneMapped={false} />
-    </lineSegments>
+    <primitive object={border}/>
     {swivel && <mesh position={[0, mm(-height / 2 - 20), mm(depth + 15)]} scale={mm(1)} raycast={() => {}}>
       <shapeGeometry args={[arrow]} />
       <meshBasicMaterial color="#439bff" toneMapped={false} />

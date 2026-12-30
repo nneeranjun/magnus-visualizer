@@ -533,7 +533,7 @@ function settingTravel(layout: MonitorLayout, goal: MonitorLayout) {
 
 export function guardMonitors(model: Model, goal: MonitorLayout, enforceJointLimits = false) {
   const layout = model.monitors;
-  const sameParts = layout.preset === goal.preset && layout.singleMount === goal.singleMount && layout.dualMount === goal.dualMount &&
+  const sameParts = layout.mounts?.join() === goal.mounts?.join() && layout.preset === goal.preset && layout.singleMount === goal.singleMount && layout.dualMount === goal.dualMount &&
     layout.mountSurface === goal.mountSurface && layout.screens.length === goal.screens.length &&
     layout.screens.every((screen, index) => screen.laptop === goal.screens[index].laptop);
   if (!sameParts) {
