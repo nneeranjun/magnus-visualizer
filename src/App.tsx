@@ -209,8 +209,12 @@ export default function App() {
   const existingContact = useMemo(() =>
     contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
   [deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
-  const riserWarning = riserMountWarning(monitors);
-  const status = movementStatus || (existingContact && (
+  const [riserWarning, showRiserWarning] = useNotice();
+  const warning = riserMountWarning(incoming?.monitors ?? monitors);
+  useEffect(() => {
+    showRiserWarning(warning ?? '');
+  }, [incoming, warning, showRiserWarning]);
+  const status = [movementStatus, riserWarning].filter(Boolean).join(' ') || (existingContact && (
     'Existing overlap between ' + existingContact.first + ' and ' + existingContact.second + '. Move them apart.'
   )) || (rgbStrip && active.magrgb && rgbOutlet(active) === undefined
     ? 'All six AC sockets are in use. MAGRGB is unplugged.' : undefined);
@@ -576,7 +580,7 @@ export default function App() {
               onPick={()=>{}} onCameraChange={()=>{}} onAdjustment={()=>{}} onContact={()=>{}} onLidMoving={()=>{}}/>
           </Suspense></ViewportBoundary>
         </div>
-          <div className="viewer-status movement-status" role="status">{riserMountWarning(incoming.monitors)}</div>
+          <div className="viewer-status movement-status" role="status">{riserWarning}</div>
         </section>
       </main>
     </>;
@@ -1076,7 +1080,6 @@ export default function App() {
             </div>
               <div className="viewer-status" role="status">{status ? <p className="movement-status">{status}</p> :
                 snapStatus && (showToolbar || screenIndices.length > 1) && !isolate && !hideDisplays && <p className="snap-status">{snapStatus}</p>}
-                {riserWarning && <p className="movement-status">{riserWarning}</p>}
               </div>
           </section>
       </main>
