@@ -98,7 +98,7 @@ export default function MonitorEditor({ layout, deskId, riser, selected, onSelec
       {!screen.laptop && layout.screens.length === 1 && <SelectField label="Mount model" value={layout.singleMount}
         onChange={(value) => { setError(''); changeLayout(changeSingleMount(layout, value === 'heavy' ? 'heavy' : 'single')); }}>
         <option value="single" disabled={!fitsSize(screen.diagonal, 'single')}>Single Monitor Arm</option>
-        <option value="heavy" disabled={layout.mountSurface === 'riser' || !fitsSize(screen.diagonal, 'heavy')}>Heavy Duty Monitor Arm</option>
+        <option value="heavy" disabled={!fitsSize(screen.diagonal, 'heavy')}>Heavy Duty Monitor Arm</option>
       </SelectField>}
       {!screen.laptop && layout.screens.length === 1 && !fitsSize(screen.diagonal, other) &&
         <small className="secondary">{mountSpecs[other].name.replace('MAGNUS ', '')} · {sizeLimit(other)}</small>}

@@ -23,7 +23,7 @@ import { chooseDesk, defaultSetup, type CameraPose, type Setup, type View } from
 import SetupLibrary from './sharing/SetupLibrary';
 import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
-import { changeMountSurface, makeLaptopLayout, makeLayout, screenRig, supportsRiserMount,
+import { changeMountSurface, makeLaptopLayout, makeLayout, riserMountWarning, screenRig, supportsRiserMount,
   type MonitorLayout } from './monitors';
 import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
 import type { Adjustment, MonitorDragMode } from './useSceneDrag';
@@ -209,6 +209,7 @@ export default function App() {
   const existingContact = useMemo(() =>
     contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
   [deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
+  const riserWarning = riserMountWarning(monitors);
   const status = movementStatus || (existingContact && (
     'Existing overlap between ' + existingContact.first + ' and ' + existingContact.second + '. Move them apart.'
   )) || (rgbStrip && active.magrgb && rgbOutlet(active) === undefined
@@ -288,6 +289,7 @@ export default function App() {
     }
     if (current.riser && requested.mountSurface === 'riser' && (
       before.mountSurface !== 'riser' || before.preset !== requested.preset || before.dualMount !== requested.dualMount ||
+      before.singleMount !== requested.singleMount ||
       (requested.preset === 'dual' && requested.screens.some((s, i) => s.diagonal !== before.screens[i]?.diagonal))
     )) {
       const fit = fitOnInstalledRiser({ ...current, riser: current.riser }, requested);
@@ -573,7 +575,9 @@ export default function App() {
               cameraReset={0} setupLoad={0} renderedLidAngle={renderedLidAngle}
               onPick={()=>{}} onCameraChange={()=>{}} onAdjustment={()=>{}} onContact={()=>{}} onLidMoving={()=>{}}/>
           </Suspense></ViewportBoundary>
-        </div></section>
+        </div>
+          <div className="viewer-status movement-status" role="status">{riserMountWarning(incoming.monitors)}</div>
+        </section>
       </main>
     </>;
   }
@@ -925,7 +929,7 @@ export default function App() {
               <div><dt>Clear width between columns</dt><dd>{riserSpec.insideColumns} mm</dd></div>
               <div><dt>Desktop to platform underside</dt><dd>{riserSpec.platformUnderside} mm</dd></div>
             </dl>
-            <p className="secondary">Secretlab rates the riser for up to {riserSpec.loadLimit} kg. The clamp jaws, column depth and platform overhang are estimated from the drawings. The Single and Dual arm placement uses a conservative estimate of the illustrated mounting zone. <a href={riserSpec.manual} target="_blank" rel="noreferrer">Assembly guide</a> · <a href={riser.finish === 'white' ? riserSpec.storefront + '?sku=' + riserSpec.whiteSku : riserSpec.storefront} target="_blank" rel="noreferrer">Product specifications</a></p>
+            <p className="secondary">Secretlab rates the riser for up to {riserSpec.loadLimit} kg. The clamp jaws, column depth and platform overhang are estimated from the drawings. Arm placement uses a conservative estimate of the illustrated mounting zone. <a href={riserSpec.manual} target="_blank" rel="noreferrer">Assembly guide</a> · <a href={riser.finish === 'white' ? riserSpec.storefront + '?sku=' + riserSpec.whiteSku : riserSpec.storefront} target="_blank" rel="noreferrer">Product specifications</a></p>
           </details>}
           {hasMonitor && <details>
             <summary>Monitor cable routing and sources</summary>
@@ -1071,7 +1075,9 @@ export default function App() {
               </div>}
             </div>
               <div className="viewer-status" role="status">{status ? <p className="movement-status">{status}</p> :
-                snapStatus && (showToolbar || screenIndices.length > 1) && !isolate && !hideDisplays && <p className="snap-status">{snapStatus}</p>}</div>
+                snapStatus && (showToolbar || screenIndices.length > 1) && !isolate && !hideDisplays && <p className="snap-status">{snapStatus}</p>}
+                {riserWarning && <p className="movement-status">{riserWarning}</p>}
+              </div>
           </section>
       </main>
     </>

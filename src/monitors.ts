@@ -242,7 +242,7 @@ export function changeSingleMount(layout: MonitorLayout, kind: SingleMount): Mon
   const screen = layouts[layout.preset][0];
   const current = layout.screens[0];
   if (layout.screens.length !== 1 || !screen || !current || layout.singleMount === kind || !fitsSize(current.diagonal, kind) ||
-      ((layout.mountSurface === 'riser' || current.laptop) && kind === 'heavy')) return layout;
+      (current.laptop && kind === 'heavy')) return layout;
   return { ...layout, singleMount: kind, screens: [{
     ...current,
     pose: { ...solvePresetPose(screen, kind), yaw: current.pose.yaw,
@@ -279,8 +279,14 @@ export function supportsRiserMount(layout: MonitorLayout) {
   if (!layout.screens.length || layout.screens.length > 2) return false;
   return slotsFor(layout).every((slot) => {
     const kind = slotKind(layout, slot);
-    return kind === 'single' || kind === 'dual';
+    return kind === 'single' || kind === 'dual' || kind === 'heavy';
   });
+}
+
+export function riserMountWarning(layout: MonitorLayout) {
+  if (layout.mountSurface === 'riser' && slotsFor(layout).some(slot => slotKind(layout, slot) === 'heavy')) {
+    return 'Warning: Heavy Duty arm compatibility with the desk riser is unverified. Check with Secretlab before installing.';
+  }
 }
 
 export function changeMountSurface(layout: MonitorLayout, surface: MonitorLayout['mountSurface']): MonitorLayout {
