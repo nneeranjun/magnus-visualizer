@@ -13,6 +13,7 @@ import { finishes, getDesk } from './catalog';
 import { coverGeometry, coverRotation, deskGeometry, integratedOutletFace, legGeometry, mm, preview, sideFrameGeometry, trayGeometry } from './geometry';
 import { type CameraPose, type Point, type Setup, type View } from './setup';
 import TabletopScene from './TabletopScene';
+import { SlideCables } from './SlideCables';
 import TabletopCables from './TabletopCables';
 import { screenSize } from './monitors';
 import MonitorScene from './MonitorScene';
@@ -33,6 +34,7 @@ import { riserGeometry, riserSpec, type Riser } from './riser';
 import { ethernetDrawing, ethernetGeometry, ethernetSpec, type EthernetExtender } from './ethernet';
 
 import { PcPlacementCue } from './PcPlacementCue';
+import { SlideEdgeScene } from './SlideEdgeScene';
 import { pcGeometry } from './pcMount';
 
 import { productNames, type Target } from './studio';
@@ -293,6 +295,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
           <LegHead x={layout.legCenterX} z={legZ} color={colors.frame} />
           {setup.deskId === 'magnus-pro-xxl' &&
             <Box size={[56, 16, 102]} at={[0, tray.floor + 8, tray.back + desk.tray.depth / 2]} color={colors.frame} />}
+          {!isolate && setup.slideEdge && <SlideEdgeScene key={setup.slideEdge.tier} setup={setup} dock={setup.slideEdge} />}
           {!isolate && setup.hanger && <HangerScene deskId={setup.deskId} hanger={setup.hanger} finish={setup.finish}
             highlighted={hover?.section === 'hanger'} />}
           {!isolate && setup.pcMount && <PcMountScene hasMat={!!setup.magpad} deskId={setup.deskId} mount={setup.pcMount} finish={setup.pcMount.caseFinish ?? setup.finish} />}
@@ -300,6 +303,7 @@ function Desk({ modelRef, readOnly, setup: committed, isolate, hideDisplays, mon
             cutaway={showJaws} highlighted={hover?.section === 'riser'} />}
           {includesPowerStrip(setup) && <PowerStripScene deskId={setup.deskId} />}
           {!isolate && setup.boomArm && <BoomArmScene setup={setup} />}
+          {setup.slideEdge && <SlideCables setup={setup} trayOnly={isolate} />}
           {(setup.hub || setup.audioInterface) && <TabletopCables setup={setup} trayOnly={isolate || showJaws} />}
           {setup.speakerStands && <SpeakerCableScene setup={setup} trayOnly={isolate} />}
           {!isolate && setup.speakerStands && <SpeakerMountScene setup={setup} />}
