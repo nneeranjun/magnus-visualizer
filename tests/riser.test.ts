@@ -117,7 +117,8 @@ describe('MAGNUS Desk Riser', () => {
     const rig = screenRig(fit!, 0, deskId, riser);
     expect(rig.vesa[0]).toBeCloseTo(riser.x);
     expect(rig.surfaceY).toBe(0);
-    expect(rig.vesa[1] - heavyHardware.tipY).toBeGreaterThan(riserSpec.platformTop);
+    expect(heavyHardware.tipY * 2).toBe(435);
+    expect(rig.vesa[1] - heavyHardware.tipY - riserSpec.platformTop).toBeCloseTo(12);
     expect(Math.abs(headSwivel(fit!.screens[0].pose))).toBeLessThanOrEqual(90);
     const remount = fitOnInstalledRiser({ ...model, monitors: fit! }, changeMountSurface(fit!, 'riser'));
     expect(remount?.monitors.mountSurface).toBe('riser');
@@ -134,7 +135,7 @@ describe('MAGNUS Desk Riser', () => {
     const fit = fitBesideRiser(model, changeMountSurface(monitors, undefined))!;
     expect(screenRig(fit, 0, model.deskId, model.riser).vesa[0]).toBeCloseTo(120);
     const screen = fit.screens[0];
-    const lowered = { ...fit, screens: [{ ...screen, pose: { ...screen.pose, lift: 0 } }] };
+    const lowered = { ...fit, screens: [{ ...screen, pose: { ...screen.pose, lift: -5 } }] };
     expect(contacts({ ...model, monitors: lowered })).toContainEqual(
       expect.objectContaining({ first: 'arm 1 handle', second: 'desk riser' }));
   });

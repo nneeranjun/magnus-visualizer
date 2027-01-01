@@ -46,9 +46,12 @@ const heavy = { reach: 530, minHeight: 195, maxHeight: 460, pivot: 95, run: 240,
 // Estimated from the assembly guide, p. 2 (parts A, B and E), scaled to
 // the 100 mm hole pattern. The grips kick back away from the panel.
 // https://blog.secretlab.co/stories/domidul/uploads/2024/05/handles.jpg
+// Estimated tip-to-tip span against the 100 mm VESA pattern:
+// https://images.secretlab.co/main/MAG-MONARM1H-BLK-v2.jpg
+const gripHalfSpan = 435 / 2;
 export const heavyHardware = {
-  wrist: 50, railX: 70, railWidth: 17, socketY: 36, bendY: 169,
-  tipY: 240, depth: 18, setback: 20, gripHeight: 19,
+  wrist: 50, railX: 70, railWidth: 17, socketY: 36, bendY: gripHalfSpan - 71,
+  tipY: gripHalfSpan, depth: 18, setback: 20, gripHeight: 19,
 } as const;
 export function wristOffset(mount: MountKind, yaw: number): Vec {
   const distance = mount === 'heavy' ? heavyHardware.wrist : 0;
