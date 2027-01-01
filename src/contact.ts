@@ -10,12 +10,14 @@ import { armPoints, mountSpecs, offersDualMount, clampKey, clampGeometry, clampP
 import { riserGeometry, riserPlacement, type Riser } from './riser';
 import { ethernetGeometry } from './ethernet';
 import { pcGeometry } from './pcMount';
+import { slideBodies, slidePlacement } from './slidePlacement';
+import type { SlideEdge } from './slideEdge';
 import { hangerBodies, hangerHeadsetBodies, hangerPlacement, type Hanger } from './hanger';
 import { casterRise } from './casters';
 import { laptopHinge, laptopParts, laptopPreview } from './laptop';
 import type { Point, Setup } from './setup';
 
-type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'magpad' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
+type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'magpad' | 'pcMount' | 'hanger' | 'slideEdge' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
 type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'joint' | 'handle' | 'head' | 'clamp' | 'accessory';
 type Axes = [Vector3, Vector3, Vector3];
 
@@ -370,7 +372,7 @@ function checks(a: Body, b: Body) {
 
 export function contacts(model: Model) {
   const moving = displayBodies(model);
-  if (!moving.length && !model.riser && !model.pcMount && !model.hanger && !model.boomArm) return [];
+  if (!moving.length && !model.riser && !model.pcMount && !model.hanger && !model.slideEdge && !model.boomArm) return [];
   const fixed = deskBodies(model);
   const pc = model.pcMount && pcGeometry(model.deskId, model.pcMount, !!model.magpad);
   const pcBodies = pc ? (pc.support ? [pc.tower, pc.support] : [pc.tower]).map(({ name, size, at }) =>
@@ -402,6 +404,16 @@ export function contacts(model: Model) {
       for (const other of pcBodies) record(part.name, other.name, overlap(part, other));
     }
     fixed.push(...mountedParts);
+  }
+  if (model.slideEdge?.tier === 'magnet') {
+    const parts = slideBodies(model.deskId, model.slideEdge).map(({ at, size }) =>
+      box('SlideEdge', 'accessory', size, new Vector3(...at)));
+    for (const part of parts) {
+      for (const other of [...fixed, ...pcBodies, ...riser]) {
+        if (other.kind === 'accessory' || other.kind === 'lid') record(part.name, other.name, overlap(part, other));
+      }
+    }
+    fixed.push(...parts);
   }
   const speakers = speakerBodies(model);
   if (pc && model.pcMount?.placement === 'desktop') {
@@ -522,8 +534,24 @@ export function guardRiser(model: Model, requested: Riser) {
   return { riser: result.progress === 0 ? model.riser : at(result.progress), hit: result.hit };
 }
 
+export function guardSlideEdge(model: Model, requested: SlideEdge) {
+  const start = model.slideEdge;
+  if (!start || start.tier !== 'magnet' || requested.tier !== 'magnet' ||
+      start.side !== requested.side || start.model !== requested.model ||
+      (start.offset ?? 0) === (requested.offset ?? 0)) {
+    const hit = checkChange(model, { ...model, slideEdge: requested });
+    return { dock: hit ? start : requested, hit };
+  }
+  const { min, max } = slidePlacement(model.deskId, start);
+  const offset = start.offset ?? 0;
+  const delta = (requested.offset ?? 0) - offset;
+  const at = (t: number) => ({ ...requested, offset: offset + delta * t });
+  const result = sweep(model, Math.ceil(Math.abs(delta) * (max - min) / 4), t => ({ ...model, slideEdge: at(t) }));
+  return { dock: result.progress === 1 ? requested : at(result.progress), hit: result.hit };
+}
+
 export function guardHanger(model: Model, requested: Hanger) {
-  if (!model.monitors.screens.length && !model.pcMount) return { hanger: requested, hit: undefined };
+  if (!model.monitors.screens.length && !model.pcMount && !model.slideEdge) return { hanger: requested, hit: undefined };
   const start = model.hanger;
   if (!start || start.edge !== requested.edge) {
     const hit = checkChange(model, { ...model, hanger: requested });

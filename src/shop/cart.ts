@@ -1,3 +1,4 @@
+import { slideProduct } from '../slideEdge';
 import { themeFor } from '../cableThemes';
 import { cableBundles, defaultCableBundle } from '../cableKit';
 import { finishes, getDesk, type DeskId, type Finish } from '../catalog';
@@ -84,6 +85,7 @@ export function secretlabCart(s: Setup) {
   if (s.pcMount && !s.pcMount.placement) add('40011220385880', 'Premium PC mount');
   if (s.casters) add('43687573913688', 'Lockable casters');
   if (s.ethernet) add('42256604463192', 'Ethernet cable extender');
+  if (s.slideEdge) manual.push(slideProduct(s.slideEdge));
   if (s.hanger) add('43842708897880', 'Headphone hanger');
   if (s.ergoArch) add('43257790791768', 'ErgoArch light bar');
   if (s.boomArm) add('68076264718424', 'MAGNUS boom arm');

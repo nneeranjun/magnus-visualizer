@@ -36,6 +36,10 @@ export function CablesPanel({ active, change, showView, setIsolate }: Props) {
           {powerStripSpec.name}
         </label>
       )}
+      {active.slideEdge && <p className="secondary">
+        {active.slideEdge.tier === 'magnet' ? 'SlideEdge follows the frame to the rear tray lip.' : 'SlideBase uses the tray lid gap.'}
+        {' '}USB-C leads end loose in the tray. Choose one or two in the dock settings.
+      </p>}
       {pcMount && (
         <p className="secondary">
           PC power runs to the strip.

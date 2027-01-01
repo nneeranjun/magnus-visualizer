@@ -1,3 +1,4 @@
+import { parseSlideEdge, type SlideEdge } from './slideEdge';
 import { parseDevice, type TableDevice } from './tabletop';
 import { isWebcam, type WebcamId } from './webcams';
 import { themeFor, type CableThemeId } from './cableThemes';
@@ -19,7 +20,7 @@ import { keyboardIds, type DeviceOffset, type KeyboardId } from './desktopDevice
 
 import { foldedTiltLimits, boomLimits, speakers, speakerSpec, type SpeakerModel, type BoomPose, type BoomSide, type SpeakerAim } from './audioAccessories';
 
-export const SCHEMA_VERSION = 25;
+export const SCHEMA_VERSION = 26;
 export const STORAGE_KEY = 'magnus-setup-builder.v1';
 export const LIMIT = 80;
 export const views = ['perspective', 'front', 'rear', 'top', 'tray', 'mount'] as const;
@@ -46,6 +47,7 @@ export interface Setup {
   ethernet?: EthernetExtender;
   pcMount?: PcMount;
   hanger?: Hanger;
+  slideEdge?: SlideEdge;
   casters?: Casters;
   magpad?: Magpad;
   powerStrip?: true;
@@ -171,6 +173,9 @@ export function parseSetup(value: unknown): Setup {
     if (problem) throw new Error(problem);
     if (pcMount.position) pcMount.position = desktopCenter(deskId, pcMount);
   }
+
+  const slideEdge = value.version >= 26 && value.slideEdge !== undefined ? parseSlideEdge(value.slideEdge) : undefined;
+  if (slideEdge === null) throw new Error('Invalid laptop dock configuration.');
 
   let hanger: Hanger | undefined;
   if (value.version >= 6 && value.hanger !== undefined) {
@@ -301,6 +306,7 @@ export function parseSetup(value: unknown): Setup {
     ...(riser && { riser }),
     ...(ethernet && { ethernet }),
     ...(pcMount && { pcMount }),
+    ...(slideEdge && { slideEdge }),
     ...(hanger && { hanger }),
     ...(casters && { casters }),
     ...(magpad && { magpad }),

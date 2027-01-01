@@ -1,7 +1,10 @@
 import { PcToolbar } from './panels/PcToolbar';
 import { MonitorToolbar } from './panels/MonitorToolbar';
 import { fitMonitorResize } from './monitorResize';
-import { tabletop } from './tabletop';
+import { defaultSlideEdge, type SlideEdge } from './slideEdge';
+import { slidePlacement } from './slidePlacement';
+import { SlideEdgePanel } from './panels/SlideEdgePanel';
+import { devicePositions, tabletop } from './tabletop';
 import { ProductCard } from './panels/ProductCard';
 import { peripheralPatch, PeripheralDetails, peripheralLabels } from './panels/PeripheralDetails';
 import { adapter, webcams } from './webcams';
@@ -25,7 +28,7 @@ import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
 import { changeMountSurface, makeLaptopLayout, makeLayout, mountSpecs, riserMountWarning, screenRig, supportsRiserMount,
   type MonitorLayout } from './monitors';
-import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
+import { toggleBoomTuck, guardSlideEdge, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
 import type { Adjustment, MonitorDragMode } from './useSceneDrag';
 import { coverRotation, mm } from './geometry';
 import { monitorCableSpec } from './monitorCables';
@@ -143,7 +146,7 @@ export default function App() {
   const desk = getDesk(active.deskId);
   const { magpad } = active;
   const selectedMat = magpad && magpadDesigns[magpadDesign(active.deskId, active.finish, magpad)];
-  const { deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, casters } = active;
+  const { deskId, height, cover, monitors, riser, ethernet, pcMount, hanger, slideEdge, casters } = active;
   const automaticStrip = hasCables(active);
   const lightCompatible = monitors.screens.some(acceptsErgoArch);
   const cameraSpec = lightCompatible && active.ergoArch && active.webcam && webcams[active.webcam];
@@ -164,6 +167,7 @@ export default function App() {
     { id: 'riser', label: 'Desk riser', installed: !!riser, available: true },
     { id: 'mat', label: 'MAGPAD', installed: !!magpad, available: true },
     { id: 'pc', label: 'PC tower', installed: !!pcMount, available: true },
+    { id: 'slideEdge', label: 'SlideEdge & SlideBase', installed: !!slideEdge, available: true, icon: Laptop },
     { id: 'hanger', label: 'Headphone hanger', installed: !!hanger, available: true },
     { id: 'ergo', label: 'ErgoArch', installed: lightCompatible && !!active.ergoArch, available: lightCompatible },
     { id: 'rgb', label: 'MAGRGB', installed: !!rgbStrip && !!active.magrgb, available: !!rgbStrip },
@@ -192,6 +196,7 @@ export default function App() {
       if (enabled) setIsolate(false);
     },
     pc: enabled => changePcMount(enabled ? defaultPcMount : undefined),
+    slideEdge: enabled => changeDock(enabled ? defaultSlideEdge : undefined),
     hanger: enabled => changeHanger(enabled ? defaultHanger : undefined),
     casters: enabled => changeCasters(enabled ? { locked: true } : undefined),
     ethernet: enabled => changeEthernet(enabled ? 'right' : undefined),
@@ -207,8 +212,8 @@ export default function App() {
   const riserX = riser && Math.round(riserPlacement(deskId, riser.x).x);
   const { boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions } = active;
   const existingContact = useMemo(() =>
-    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
-  [deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
+    contacts({ deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, slideEdge, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions })[0],
+  [deskId, height, cover, monitors, riser, ethernet, pcMount, magpad, hanger, slideEdge, casters, boomArm, micModel, boomX, boomPose, speakerStands, speakerModel, speakerAim, speakerPositions]);
   const [riserWarning, showRiserWarning] = useNotice();
   const warning = riserMountWarning(incoming?.monitors ?? monitors);
   useEffect(() => {
@@ -450,6 +455,35 @@ export default function App() {
     change(next);
   }
 
+  function changeDock(requested?: SlideEdge) {
+    if (!requested) return change({ slideEdge: undefined });
+    const current = useStore.getState().active;
+    let checked = guardSlideEdge(current, requested);
+    if (!current.slideEdge && checked.hit) checked = guardSlideEdge(current, { ...requested, side: 'right' });
+    reportContact(checked.hit);
+    if (!checked.dock || checked.dock === current.slideEdge) return;
+    if (checked.dock.tier === 'solo') {
+      const placed = devicePositions({ ...current, slideEdge: checked.dock }).slideEdge;
+      if (!placed) return setMovementStatus('Make room on the desktop for SlideBase.');
+      checked.dock = { ...checked.dock, position: placed.position };
+    }
+    change({ slideEdge: checked.dock });
+    setIsolate(false);
+  }
+
+  function inspectDock() {
+    if (!slideEdge) return;
+    const top = mm(height + casterRise(casters));
+    const { center, side } = slidePlacement(deskId, slideEdge);
+    const solo = slideEdge.tier === 'solo' && devicePositions(active).slideEdge;
+    const x = mm(solo ? solo.position[0] : center[0]);
+    const y = top + (solo ? 0.1 : 0);
+    const z = mm(solo ? solo.position[1] : center[2]);
+    setIsolate(false);
+    change({ camera: { target: [x, y, z], position: [x + (solo ? 0.11 : side * 0.68), y + 0.18, z + (solo ? 0.74 : 0.31)] } });
+    resetCamera();
+  }
+
   function changeHanger(hanger?: Hanger) {
     const current = useStore.getState().active;
     if (!hanger) {
@@ -538,7 +572,7 @@ export default function App() {
     const current = useStore.getState().active;
     if (current.monitors !== before.monitors || current.cover !== before.cover || current.height !== before.height ||
         current.laptop !== before.laptop || current.hub !== before.hub || current.audioInterface !== before.audioInterface ||
-        current.pcMount !== before.pcMount || current.riser !== before.riser || current.hanger !== before.hanger || current.deviceOffset !== before.deviceOffset ||
+        current.pcMount !== before.pcMount || current.riser !== before.riser || current.slideEdge !== before.slideEdge || current.hanger !== before.hanger || current.deviceOffset !== before.deviceOffset ||
         current.boomX !== before.boomX || current.boomPose !== before.boomPose || current.speakerAim !== before.speakerAim ||
         current.speakerPositions !== before.speakerPositions ||
         current.ergoArchHeight !== before.ergoArchHeight) return;
@@ -778,6 +812,9 @@ export default function App() {
                     onClick={() => { setIsolate(false); showView('rear'); }}>View rear cables</button>
                 </div>}
               </div>
+              {slideEdge && <div {...accessoryPanel('slideEdge')}>
+                <SlideEdgePanel dock={slideEdge} commit={changeDock} inspect={inspectDock} />
+              </div>}
               <div {...accessoryPanel('hanger')}>
                 {hanger && <div className="accessory-detail-options">
                   <label><input type="checkbox" checked={!hanger.headsetHidden}

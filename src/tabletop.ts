@@ -1,3 +1,4 @@
+import { soloFootprint } from './slidePlacement';
 import { getDesk } from './catalog';
 import { tabletopSpeakerBounds } from './contact';
 import { clampDeviceOffset, desktopDevicePlacement, keyboardFootprint, type DeviceOffset } from './desktopDevices';
@@ -63,7 +64,8 @@ export const tabletop = {
 
 export type DeviceKind = keyof typeof tabletop;
 export type TableDevice<K extends DeviceKind> = { model: keyof (typeof tabletop)[K]; position?: DeviceOffset; surface?: 'riser' };
-type Surface = Pick<Setup, DeviceKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset' | 'pcMount' | 'monitors' | 'magpad' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
+type PlacedKind = DeviceKind | 'slideEdge';
+type Surface = Pick<Setup, PlacedKind | 'deskId' | 'riser' | 'keyboard' | 'deviceOffset' | 'pcMount' | 'monitors' | 'magpad' | 'speakerStands' | 'speakerModel' | 'speakerAim' | 'speakerPositions'>;
 
 export function parseDevice<K extends DeviceKind>(kind: K, input: unknown): TableDevice<K> | undefined {
   if (input === undefined) return;
@@ -101,7 +103,8 @@ function keyboardArea(s: Surface): Rect | undefined {
   return { left: x - f.left, right: x + f.right, back: z + dz - f.back, front: z + dz + f.front };
 }
 
-export function footprint(s: Surface, kind: DeviceKind) {
+export function footprint(s: Surface, kind: PlacedKind) {
+  if (kind === 'slideEdge' && s.slideEdge?.tier === 'solo') return soloFootprint(s.slideEdge);
   if (kind === 'laptop' && s.laptop) return laptopFootprint(s.laptop.model);
   if (kind === 'hub' && s.hub) {
     const { width, depth, height } = tabletop.hub[s.hub.model];
@@ -119,24 +122,25 @@ export function footprint(s: Surface, kind: DeviceKind) {
   }
 }
 
-function area(s: Surface, kind: DeviceKind, [x, z]: DeviceOffset): Rect {
+function area(s: Surface, kind: PlacedKind, [x, z]: DeviceOffset): Rect {
   const f = footprint(s, kind)!;
   return { left: x - f.left, right: x + f.right, back: z - f.back, front: z + f.front };
 }
 
-const kinds = ['audioInterface', 'hub', 'laptop'] as const;
+const kinds = ['audioInterface', 'hub', 'laptop', 'slideEdge'] as const;
 export type Placement = { position: DeviceOffset; surface: DeviceSurface; y: number };
 
-function defaultPosition(s: Surface, kind: DeviceKind): DeviceOffset {
+function defaultPosition(s: Surface, kind: PlacedKind): DeviceOffset {
   const { split } = deskGeometry(s.deskId, 0);
   const half = getDesk(s.deskId).width / 2;
   const f = footprint(s, kind)!;
+  if (kind === 'slideEdge') return [-half + f.left + 38, split + f.back + 66];
   if (kind === 'laptop') return [half - f.right - 44, split + f.back + 45];
   // Reserve space behind the ports for the plugs and keep the typing area open.
   return [kind === 'hub' ? -half + f.left + 32 : half - f.right - 32, split + f.back + 34];
 }
 
-function occupiedArea(s: Surface, kind: DeviceKind, other: DeviceKind, placement: Placement, surface: DeviceSurface) {
+function occupiedArea(s: Surface, kind: PlacedKind, other: PlacedKind, placement: Placement, surface: DeviceSurface) {
   const y = surfaceHeight(s, surface);
   const top = y + footprint(s, kind)!.height;
   const otherTop = placement.y + footprint(s, other)!.height;
@@ -144,12 +148,12 @@ function occupiedArea(s: Surface, kind: DeviceKind, other: DeviceKind, placement
 }
 
 function place(
-  s: Surface, kind: DeviceKind, target: DeviceOffset, surface: DeviceSurface,
-  positions: Partial<Record<DeviceKind, Placement>>,
+  s: Surface, kind: PlacedKind, target: DeviceOffset, surface: DeviceSurface,
+  positions: Partial<Record<PlacedKind, Placement>>,
 ): Placement | undefined {
   const y = surfaceHeight(s, surface);
   const size = footprint(s, kind)!;
-  const occupied = kind === 'laptop' ? tabletopSpeakerBounds(s, y, y + size.height) : [];
+  const occupied = kind === 'laptop' || kind === 'slideEdge' ? tabletopSpeakerBounds(s, y, y + size.height) : [];
   const keys = surface === 'desk' && keyboardArea(s);
   if (keys) occupied.push(keys);
   for (const other of kinds) {
@@ -169,8 +173,14 @@ function shelfCenter(s: Surface): DeviceOffset | undefined {
 
 // Shelf offsets are relative to the riser so devices follow it sideways.
 export function devicePositions(s: Surface) {
-  const positions: Partial<Record<DeviceKind, Placement>> = {};
+  const positions: Partial<Record<PlacedKind, Placement>> = {};
   for (const kind of kinds) {
+    if (kind === 'slideEdge') {
+      if (s.slideEdge?.tier === 'solo') {
+        positions[kind] = place(s, kind, s.slideEdge.position ?? defaultPosition(s, kind), 'desk', positions);
+      }
+      continue;
+    }
     const device = s[kind];
     if (!device) continue;
     if (device.surface === 'riser') {
@@ -186,11 +196,11 @@ export function devicePositions(s: Surface) {
   return positions;
 }
 
-export function moveTableDevice(s: Surface, kind: DeviceKind, deskTarget: DeviceOffset, riserTarget?: DeviceOffset): { position: DeviceOffset; surface?: 'riser' } | undefined {
-  if (!s[kind]) return;
+export function moveTableDevice(s: Surface, kind: PlacedKind, deskTarget: DeviceOffset, riserTarget?: DeviceOffset): { position: DeviceOffset; surface?: 'riser' } | undefined {
+  if (!s[kind] || (kind === 'slideEdge' && s.slideEdge?.tier !== 'solo')) return;
   const positions = devicePositions(s);
   const bounds = surfaceBounds(s, 'riser');
-  if (bounds && riserTarget) {
+  if (kind !== 'slideEdge' && bounds && riserTarget) {
     const [x, z] = riserTarget;
     if (x >= bounds.left && x <= bounds.right && z >= bounds.back && z <= bounds.front) {
       const shelf = place(s, kind, riserTarget, 'riser', positions);

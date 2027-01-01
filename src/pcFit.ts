@@ -35,7 +35,8 @@ export function fitDesktopPc(before: Setup, target: Setup) {
       next.boomArm = boomArm;
       if (checkChange(before, next)) continue;
       const placed = devicePositions(next);
-      if (next.hub && !placed.hub || next.audioInterface && !placed.audioInterface || next.laptop && !placed.laptop) continue;
+      if (next.hub && !placed.hub || next.audioInterface && !placed.audioInterface || next.laptop && !placed.laptop ||
+          next.slideEdge?.tier === 'solo' && !placed.slideEdge) continue;
       return next;
     }
   }
@@ -72,7 +73,7 @@ export function desktopPcMotion(setup: Setup) {
     if (start.speakerStands && speakerMounts(trial).some((m, i) => m.x !== fixed.speakerPositions?.[i])) return false;
     if (start.boomArm === 'rear' && nearestRearSlot(boomRearSlots(trial), start.boomX ?? 0) !== start.boomX) return false;
     const placed = devicePositions(trial);
-    return (['hub', 'audioInterface', 'laptop'] as const).every(kind =>
+    return (['hub', 'audioInterface', 'laptop', 'slideEdge'] as const).every(kind =>
       devices[kind]?.surface === placed[kind]?.surface && same(devices[kind]?.position, placed[kind]?.position));
   }
 

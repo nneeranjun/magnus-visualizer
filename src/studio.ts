@@ -6,7 +6,7 @@ export const sections = {
 } as const;
 export type Section = keyof typeof sections;
 export const categories = {
-  riser:'accessories', mat:'accessories', pc:'accessories', hanger:'accessories', casters:'accessories',
+  riser:'accessories', mat:'accessories', pc:'accessories', hanger:'accessories', slideEdge:'accessories', casters:'accessories',
   laptop:'peripherals', keyboardMouse:'peripherals', hub:'peripherals', audioInterface:'peripherals',
   ethernet:'accessories', boom:'accessories', speakers:'accessories', ergo:'lighting', rgb:'lighting',
 } as const;
@@ -24,7 +24,7 @@ export function togglePanel(current: Panel | undefined, requested: Panel, collap
 }
 
 export const productNames: Record<string, Target> = {
-  'premium-pc-mount':'pc', 'magnus-desk-riser':'riser', 'magpad-desk-mat':'mat',
+  'slide-edge':'slideEdge', 'premium-pc-mount':'pc', 'magnus-desk-riser':'riser', 'magpad-desk-mat':'mat',
   'magnetic-headphone-hanger':'hanger', 'lockable-caster':'casters', 'magnus-boom-arm':'boom',
   'magnus-speaker-stand':'speakers', 'ergoarch-monitor-light-bar':'ergo', magrgb:'rgb',
   'magnetic-ethernet-cable-extender':'ethernet', 'magnetic-cable-anchor':'cables', 'power-strip':'cables', 'magnetic-leg-cable-sheath':'cables',
