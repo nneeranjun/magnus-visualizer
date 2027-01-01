@@ -16,16 +16,16 @@
   "dependencies": {
     "@react-three/fiber": "^9.0.0",
     "fflate": "^0.8.4",
-    "lucide-react": "^1.94.0",
+    "lucide-react": "^1.96.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.187.0",
-    "zustand": "^5.0.0"
+    "three": "^0.188.0",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.0.0",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "typescript": "~5.9.0",
     "vite": "^7.0.0",
     "vitest": "^4.1.12"
