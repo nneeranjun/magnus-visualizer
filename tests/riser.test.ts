@@ -3,7 +3,7 @@ import { deskIds, getDesk } from '../src/catalog';
 import { contacts, guardCover, guardMonitors, guardRiser, spaceSeparateArms, spaceSharedArm } from '../src/contact';
 import { changeDualMount, changeMountSurface, changeSingleMount, riserMountWarning, makeLayout, parseMonitorLayout, screenRig, supportsRiserMount } from '../src/monitors';
 import { riserGeometry, riserPlacement, riserSpec } from '../src/riser';
-import { fitOnInstalledRiser, fitRiser } from '../src/riserFit';
+import { fitBesideRiser, fitOnInstalledRiser, fitRiser } from '../src/riserFit';
 import { defaultSetup, parseSetup } from '../src/setup';
 
 const riser = { id: riserSpec.id, finish: 'white', x: 0 } as const;
@@ -105,6 +105,27 @@ describe('MAGNUS Desk Riser', () => {
     expect(screenRig(placement!.monitors, 0, deskId, placement!.riser).surfaceY).toBe(riserSpec.platformTop);
     expect(placement?.monitors.screens).toEqual(model.monitors.screens);
     expect(placement && contacts({ ...model, ...placement })).toEqual([]);
+  });
+
+  it.each(deskIds)('finds a desktop clamp position beside the installed riser on %s', deskId => {
+    const monitors = changeMountSurface(makeLayout('superwide'), 'riser');
+    const model = { ...defaultSetup, deskId, riser, monitors };
+    const requested = changeMountSurface(monitors, undefined);
+    expect(guardMonitors(model, requested).hit).toBeDefined();
+    const fit = fitBesideRiser(model, requested);
+    expect(fit?.screens).toEqual(monitors.screens);
+    expect(fit?.singleMount).toBe('heavy');
+    expect(fit?.mountSurface).toBeUndefined();
+    expect(contacts({ ...model, monitors: fit! })).toEqual([]);
+    expect(parseSetup({ ...model, monitors: fit! }).monitors).toEqual(fit);
+  });
+
+  it('keeps the riser layout intact when separate clamps cannot fit at their current spacing', () => {
+    const monitors = changeMountSurface(makeLayout('dual', 'single', 'separate'), 'riser');
+    const model = { ...defaultSetup, deskId: 'magnus-pro-compact' as const, riser, monitors };
+    expect(contacts(model)).toEqual([]);
+    expect(fitBesideRiser(model, changeMountSurface(monitors, undefined))).toBeUndefined();
+    expect(model.monitors.mountSurface).toBe('riser');
   });
 
   it('updates the warning when switching arm models or surfaces', () => {

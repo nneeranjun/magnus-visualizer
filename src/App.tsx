@@ -36,7 +36,7 @@ import { cableKitSpec } from './cableKit';
 import { keyboards, mouseSpec } from './desktopDevices';
 import { boomRearSlots, boomSpec, defaultBoomPose, speakers, type SpeakerModel, speakerMounts, speakerSpec, type BoomSide } from './audioAccessories';
 import { riserPlacement, riserSpec } from './riser';
-import { fitOnInstalledRiser, fitRiser } from './riserFit';
+import { fitBesideRiser, fitOnInstalledRiser, fitRiser } from './riserFit';
 import { ethernetGeometry, ethernetSpec, type EthernetExtender } from './ethernet';
 
 import { desktopPcMotion, fitDesktopPc } from './pcFit';
@@ -290,6 +290,16 @@ export default function App() {
         setMovementStatus('Adjusted monitor spacing to fit the new screen size.');
         return true;
       }
+    }
+    if (current.riser && before.mountSurface === 'riser' && !requested.mountSurface && before.preset === requested.preset) {
+      const monitors = fitBesideRiser({ ...current, riser: current.riser }, requested);
+      if (!monitors) {
+        setMovementStatus('No clear desktop position for this arm layout. Try moving the riser or adjusting the arms.');
+        return false;
+      }
+      change({ monitors });
+      reportContact();
+      return true;
     }
     if (current.riser && requested.mountSurface === 'riser' && (
       before.mountSurface !== 'riser' || before.preset !== requested.preset || before.dualMount !== requested.dualMount ||

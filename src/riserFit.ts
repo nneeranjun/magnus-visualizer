@@ -16,18 +16,25 @@ function offsets(limit: number, step: number) {
   return values;
 }
 
-function shelfLayouts(model: StartingSetup, layout: MonitorLayout, riser: Riser) {
+// Shift clamps together, nearest first, including both ends of the usable edge.
+function shiftedLayouts(layout: MonitorLayout, deskId: Setup['deskId'], step: number, riser?: Riser): MonitorLayout[] {
   const clamps = layout.screens.flatMap((_, index) => {
-    const clamp = clampPosition(layout, index, model.deskId, riser);
+    const clamp = clampPosition(layout, index, deskId, riser);
     return clamp.key === index ? [clamp] : [];
   });
+  if (!clamps.length) return [];
   const min = Math.max(...clamps.map(({ clampX, origin, limit }) => origin - limit - clampX));
   const max = Math.min(...clamps.map(({ clampX, origin, limit }) => origin + limit - clampX));
-  const candidates: MonitorLayout[] = [...new Set([0, ...offsets(Math.max(-min, max), 32).filter((x) => x >= min && x <= max), min, max])]
+  const shifts = offsets(Math.max(-min, max), step).filter(x => x >= min && x <= max);
+  return [...new Set([...shifts, min, max])].sort((a, b) => Math.abs(a) - Math.abs(b))
     .map((shift) => ({
       ...layout,
       clampPositions: Object.fromEntries(clamps.map(({ key, clampX, origin }) => [key, clampX - origin + shift])),
     }));
+}
+
+function shelfLayouts(model: StartingSetup, layout: MonitorLayout, riser: Riser) {
+  const candidates = shiftedLayouts(layout, model.deskId, 32, riser);
   // Keep both clamps fixed and move the screens apart only if their edges overlap.
   if (layout.preset === 'dual' && !layout.screens.some(s => s.laptop)) {
     const rigs = layout.screens.map((_, i) => screenRig(layout, i, model.deskId, riser));
@@ -60,6 +67,20 @@ export function fitOnInstalledRiser(model: StartingSetup & { riser: Riser }, req
   if (lowered >= model.cover) return;
   const monitors = findFit(lowered);
   if (monitors) return { monitors, cover: guardCover({ ...model, monitors, cover: lowered }, model.cover).cover };
+}
+
+export function fitBesideRiser(model: StartingSetup & { riser: Riser }, requested: MonitorLayout) {
+  // Start directly below the installed clamps, even if the riser is off center.
+  const clampPositions = Object.fromEntries(model.monitors.screens.map((_, index) => {
+    const { key, clampX } = clampPosition(model.monitors, index, model.deskId, model.riser);
+    return [key, clampX];
+  }));
+  const candidates = shiftedLayouts({ ...requested, clampPositions }, model.deskId, 2);
+  const existing = contacts(model);
+  return candidates.find(monitors => {
+    const trial = { ...model, monitors };
+    return existing.length ? !checkChange(model, trial) : !contacts(trial).length;
+  });
 }
 
 export function fitRiser(model: StartingSetup, finish?: Placement['riser']['finish']) {
@@ -113,21 +134,11 @@ export function fitRiser(model: StartingSetup, finish?: Placement['riser']['fini
     }
   }
 
-  const desktopClamps = reset.screens.flatMap((_, index) => {
-    const clamp = clampPosition(reset, index, deskId);
-    return clamp.key === index ? [clamp] : [];
-  });
-  if (desktopClamps.length) {
-    const min = Math.max(...desktopClamps.map(({ clampX, limit }) => -limit - clampX));
-    const max = Math.min(...desktopClamps.map(({ clampX, limit }) => limit - clampX));
-    const shifts = [...new Set([...offsets(Math.max(-min, max), 24).filter((x) => x >= min && x <= max), min, max])]
-      .sort((a, b) => Math.abs(a) - Math.abs(b));
-    for (const x of shelfPositions) {
-      for (const shift of shifts) {
-        const clampPositions = Object.fromEntries(desktopClamps.map(({ key, clampX }) => [key, clampX + shift]));
-        const placement = place(x, { ...reset, clampPositions }, cover);
-        if (fits(placement)) return { placement, resetMonitors: true };
-      }
+  const candidates = shiftedLayouts(reset, deskId, 24);
+  for (const x of shelfPositions) {
+    for (const candidate of candidates) {
+      const placement = place(x, candidate, cover);
+      if (fits(placement)) return { placement, resetMonitors: true };
     }
   }
 
