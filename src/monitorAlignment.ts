@@ -1,6 +1,6 @@
 import { guardMonitors, withPose } from './contact';
 import { screenBounds } from './monitorSnap';
-import { mountSpecs, poses, screenRig } from './monitors';
+import { wristOffset, elbowGap, liftRange, mountSpecs, poses, screenRig } from './monitors';
 import type { Setup } from './setup';
 
 export const alignmentOptions = {
@@ -14,23 +14,25 @@ export type Alignment = keyof typeof alignmentOptions;
 
 export function alignmentPoses(rig: ReturnType<typeof screenRig>, pose: Setup['monitors']['screens'][number]['pose'],
   target: [number, number, number]) {
-  const [x, y, z] = target.map((value, index) => value - rig.pivot[index]);
+  const offset = wristOffset(rig.mount, pose.yaw);
+  const [x, y, z] = target.map((value, index) => value - rig.pivot[index] - offset[index]);
   const spec = mountSpecs[rig.mount];
   const [lower, upper] = spec.links;
-  const rise = (y - spec.lowerRise) / upper;
+  const rise = (y - spec.lowerRise - elbowGap(rig.mount)) / upper;
   if (Math.abs(rise) > 1) return [];
   const lift = Math.asin(rise);
   const first = Math.sqrt(lower * lower - spec.lowerRise * spec.lowerRise);
   const second = upper * Math.cos(lift);
   const cosine = (x * x + z * z - first * first - second * second) / (2 * first * second);
   if (Math.abs(cosine) > 1) return [];
+  const limits = { lift: liftRange(rig.mount), elbowYaw: poses.elbowYaw };
   const deg = 180 / Math.PI;
   return [-1, 1].map((side) => {
     const elbow = side * Math.acos(cosine);
     const base = Math.atan2(x, z) - Math.atan2(second * Math.sin(elbow), first + second * Math.cos(elbow));
     return { ...pose, baseYaw: (base * deg + 540) % 360 - 180, elbowYaw: elbow * deg, lift: lift * deg };
   }).filter((candidate) => (['lift', 'elbowYaw'] as const).every((joint) =>
-    candidate[joint] >= poses[joint].min && candidate[joint] <= poses[joint].max))
+    candidate[joint] >= limits[joint].min && candidate[joint] <= limits[joint].max))
     .sort((a, b) => Math.hypot(a.baseYaw - pose.baseYaw, a.elbowYaw - pose.elbowYaw) -
       Math.hypot(b.baseYaw - pose.baseYaw, b.elbowYaw - pose.elbowYaw));
 }

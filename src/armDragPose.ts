@@ -4,20 +4,21 @@ import { poses, type Pose } from './monitors';
 
 export type ArmSection = 'lower' | 'upper';
 type ArmJoint = 'baseYaw' | 'elbowYaw' | 'lift';
+type LiftLimits = { min: number; max: number };
 type Pixel = readonly [number, number];
 type Projection = (pose: Pose) => readonly [number, number, number];
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function derivative(pose: Pose, joint: ArmJoint, project: Projection) {
-  const { min, max } = poses[joint];
+function derivative(pose: Pose, joint: ArmJoint, project: Projection, limits: LiftLimits) {
+  const { min, max } = joint === 'lift' ? limits : poses[joint];
   const lower = Math.max(min, pose[joint] - 0.4);
   const upper = Math.min(max, pose[joint] + 0.4);
   return new Vector3(...project({ ...pose, [joint]: upper }))
     .sub(new Vector3(...project({ ...pose, [joint]: lower }))).divideScalar(upper - lower);
 }
 
-function followTarget(current: Pose, joints: readonly ArmJoint[], target: Vector3, project: Projection): Pose {
+function followTarget(current: Pose, joints: readonly ArmJoint[], target: Vector3, project: Projection, limits: LiftLimits): Pose {
   let estimate = { ...current };
   const position = new Vector3();
   const system = new Matrix3();
@@ -27,7 +28,7 @@ function followTarget(current: Pose, joints: readonly ArmJoint[], target: Vector
     if (errorSquared < 0.15 || !Number.isFinite(errorSquared)) break;
 
     // Solve damped least squares in projected space. Damping limits jumps near an edge-on joint.
-    const columns = joints.map((joint) => derivative(estimate, joint, project));
+    const columns = joints.map((joint) => derivative(estimate, joint, project, limits));
     system.identity().multiplyScalar(0.12);
     for (const { x, y, z } of columns) {
       const e = system.elements;
@@ -40,7 +41,7 @@ function followTarget(current: Pose, joints: readonly ArmJoint[], target: Vector
     for (const scale of [1, 0.5, 0.25]) {
       const candidate = { ...estimate };
       for (const [i, joint] of joints.entries()) {
-        const { min, max } = poses[joint];
+        const { min, max } = joint === 'lift' ? limits : poses[joint];
         const delta = clamp(columns[i].dot(correction), -14, 14) * scale;
         candidate[joint] = clamp(candidate[joint] + delta, min, max);
       }
@@ -56,12 +57,12 @@ function followTarget(current: Pose, joints: readonly ArmJoint[], target: Vector
 }
 
 export function dragArmPose(
-  current: Pose, section: ArmSection, target: Pixel, project: (pose: Pose) => Pixel,
+  current: Pose, section: ArmSection, target: Pixel, project: (pose: Pose) => Pixel, limits: LiftLimits = poses.lift,
 ): Pose {
   const joints: ArmJoint[] = section === 'lower' ? ['baseYaw'] : ['elbowYaw', 'lift'];
-  return followTarget(current, joints, new Vector3(...target, 0), (pose) => [...project(pose), 0]);
+  return followTarget(current, joints, new Vector3(...target, 0), (pose) => [...project(pose), 0], limits);
 }
 
-export function dragMonitorPose(current: Pose, target: Pixel, depth: number, project: Projection): Pose {
-  return followTarget(current, ['baseYaw', 'elbowYaw', 'lift'], new Vector3(...target, depth), project);
+export function dragMonitorPose(current: Pose, target: Pixel, depth: number, project: Projection, limits: LiftLimits = poses.lift): Pose {
+  return followTarget(current, ['baseYaw', 'elbowYaw', 'lift'], new Vector3(...target, depth), project, limits);
 }

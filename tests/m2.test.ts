@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deskIds, getDesk } from '../src/catalog';
 import { coverGeometry, preview } from '../src/geometry';
-import { armPoints, clampGeometry, curveDepth, fitWarnings, makeLayout, mountSpecs, parseMonitorLayout, poses, presetIds,
+import { armPoints, liftRange, clampGeometry, curveDepth, fitWarnings, makeLayout, mountSpecs, parseMonitorLayout, poses, presetIds,
   screenRig, screenSize, changeSingleMount, changeDualMount, changeMonitorSize } from '../src/monitors';
 import { dragArmPose, dragMonitorPose } from '../src/armDragPose';
 import { contacts, guardMonitors, withPose } from '../src/contact';
@@ -16,9 +16,9 @@ describe('M2 layout presets', () => {
         const rig = screenRig(layout, index, deskId);
         const mount = mountSpecs[rig.mount];
         const linkLength = (start: number[], end: number[]) => Math.hypot(...start.map((value, axis) => value - end[axis]));
-        expect(linkLength(rig.pivot, rig.elbow)).toBeCloseTo(mount.links[0], 8);
-        expect(linkLength(rig.elbow, rig.vesa)).toBeCloseTo(mount.links[1], 8);
-        expect(linkLength(rig.pivot, rig.vesa)).toBeLessThanOrEqual(mount.reach);
+        expect(linkLength(rig.pivot, rig.lowerElbow)).toBeCloseTo(mount.links[0], 8);
+        expect(linkLength(rig.elbow, rig.wrist)).toBeCloseTo(mount.links[1], 8);
+        expect(Math.hypot(rig.wrist[0] - rig.pivot[0], rig.wrist[2] - rig.pivot[2])).toBeLessThanOrEqual(mount.reach);
       }
     }
   });
@@ -90,6 +90,31 @@ describe('M2 layout presets', () => {
     for (const override of [{ radius: 100 }, { offsetY: 290 }, { pose: { ...screen.pose, tilt: 45 } }]) {
       expect(() => parseMonitorLayout({ ...layout, screens: [{ ...screen, ...override }] })).toThrow();
     }
+  });
+});
+
+describe('Heavy Duty arm travel', () => {
+  const layout = makeLayout('superwide');
+  const pivot = screenRig(layout, 0, 'magnus-pro').pivot;
+  const pose = { ...layout.screens[0].pose, baseYaw: 0, elbowYaw: 0, lift: 0 };
+
+  it('extends 530 mm horizontally from the clamp pivot to the swivel', () => {
+    const { wrist } = armPoints('heavy', pivot, pose);
+    expect(wrist[2] - pivot[2]).toBeCloseTo(530);
+  });
+
+  it.each([[-1, 195], [1, 460]])('stops vertical drag in direction %d at %d mm', (direction, height) => {
+    const moved = dragArmPose(pose, 'upper', [0, 900 * direction],
+      trial => [trial.elbowYaw, trial.lift], liftRange('heavy'));
+    expect(armPoints('heavy', pivot, moved).vesa[1]).toBeCloseTo(height);
+    const saved = withPose(layout, 0, moved);
+    expect(parseMonitorLayout(JSON.parse(JSON.stringify(saved)))).toEqual(saved);
+  });
+
+  it('reads a legacy high lift at the physical upper stop', () => {
+    const saved = withPose(layout, 0, { ...pose, lift: 70 });
+    const loaded = parseMonitorLayout(saved);
+    expect(screenRig(loaded, 0, 'magnus-pro').vesa[1]).toBeCloseTo(460);
   });
 });
 

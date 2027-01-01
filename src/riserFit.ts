@@ -1,7 +1,7 @@
 import { alignmentPoses } from './monitorAlignment';
 import { screenBounds } from './monitorSnap';
 import { checkChange, withPose, contacts, guardCover } from './contact';
-import { changeMountSurface, clampPosition, laptopPose, makeLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
+import { changeMountSurface, clampPosition, headSwivel, heavyHardware, mountSpecs, screenSize, laptopPose, makeLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
 import { riserPlacement, riserSpec } from './riser';
 import type { Riser } from './riser';
 import type { Setup } from './setup';
@@ -16,18 +16,25 @@ function offsets(limit: number, step: number) {
   return values;
 }
 
-function shelfLayouts(model: StartingSetup, layout: MonitorLayout, riser: Riser) {
+// Shift clamps together, nearest first, including both ends of the usable edge.
+function shiftedLayouts(layout: MonitorLayout, deskId: Setup['deskId'], step: number, riser?: Riser): MonitorLayout[] {
   const clamps = layout.screens.flatMap((_, index) => {
-    const clamp = clampPosition(layout, index, model.deskId, riser);
+    const clamp = clampPosition(layout, index, deskId, riser);
     return clamp.key === index ? [clamp] : [];
   });
+  if (!clamps.length) return [];
   const min = Math.max(...clamps.map(({ clampX, origin, limit }) => origin - limit - clampX));
   const max = Math.min(...clamps.map(({ clampX, origin, limit }) => origin + limit - clampX));
-  const candidates: MonitorLayout[] = [...new Set([0, ...offsets(Math.max(-min, max), 32).filter((x) => x >= min && x <= max), min, max])]
+  const shifts = offsets(Math.max(-min, max), step).filter(x => x >= min && x <= max);
+  return [...new Set([...shifts, min, max])].sort((a, b) => Math.abs(a) - Math.abs(b))
     .map((shift) => ({
       ...layout,
       clampPositions: Object.fromEntries(clamps.map(({ key, clampX, origin }) => [key, clampX - origin + shift])),
     }));
+}
+
+function shelfLayouts(model: StartingSetup, layout: MonitorLayout, riser: Riser) {
+  const candidates = shiftedLayouts(layout, model.deskId, 32, riser);
   // Keep both clamps fixed and move the screens apart only if their edges overlap.
   if (layout.preset === 'dual' && !layout.screens.some(s => s.laptop)) {
     const rigs = layout.screens.map((_, i) => screenRig(layout, i, model.deskId, riser));
@@ -52,6 +59,12 @@ export function fitOnInstalledRiser(model: StartingSetup & { riser: Riser }, req
   const layout = changeMountSurface(requested, 'riser');
   if (layout.mountSurface !== 'riser') return;
   const candidates = shelfLayouts(model, layout, model.riser);
+  // Fold a fully extended desktop arm back over the riser on remount.
+  if (model.monitors.mountSurface !== 'riser' && layout.preset === 'superwide' && layout.singleMount === 'heavy') {
+    const pose = makeLayout('superwide').screens[0].pose;
+    const { yaw, tilt, roll } = layout.screens[0].pose;
+    candidates.unshift(withPose(layout, 0, { ...pose, yaw, tilt, roll }));
+  }
   const findFit = (cover: number) => candidates.find((monitors) => !checkChange(model, { ...model, monitors, cover }));
   const clear = findFit(model.cover);
   if (clear) return { monitors: clear, cover: model.cover };
@@ -60,6 +73,50 @@ export function fitOnInstalledRiser(model: StartingSetup & { riser: Riser }, req
   if (lowered >= model.cover) return;
   const monitors = findFit(lowered);
   if (monitors) return { monitors, cover: guardCover({ ...model, monitors, cover: lowered }, model.cover).cover };
+}
+
+// At near-full extension a shallow bend can clear the shelf. Try both sides
+// and both elbow solutions, with room below the lower grip and the bezel.
+function centeredHeavy(model: StartingSetup & { riser: Riser }, layout: MonitorLayout) {
+  const screen = layout.screens[0];
+  if (layout.preset !== 'superwide' || layout.singleMount !== 'heavy' ||
+      screen.pose.roll || screen.pose.yaw || screen.pose.tilt) return;
+  const { x } = riserPlacement(model.deskId, model.riser.x);
+  const y = riserSpec.platformTop + Math.max(heavyHardware.tipY, screenSize(screen).height / 2 + screen.offsetY) + 12;
+  const reach = mountSpecs.heavy.reach;
+  const side = model.riser.x > 0 ? -1 : 1;
+  for (const margin of [6, 4, 8, 2, 10, 12]) {
+    for (const direction of [side, -side]) {
+      const clampX = x + direction * (reach - margin);
+      const candidate = { ...layout, clampPositions: { 0: clampX } };
+      const rig = screenRig(candidate, 0, model.deskId, model.riser);
+      if (rig.clampedPosition) continue;
+      for (const depth of [70, 55, 40, 25, 10]) {
+        const target: [number, number, number] = [x + screen.offsetX, y, rig.pivot[2] + heavyHardware.wrist + depth];
+        for (const pose of alignmentPoses(rig, screen.pose, target)) {
+          if (Math.abs(headSwivel(pose)) > 90) continue;
+          const monitors = withPose(candidate, 0, pose);
+          if (!contacts({ ...model, monitors }).length) return monitors;
+        }
+      }
+    }
+  }
+}
+
+export function fitBesideRiser(model: StartingSetup & { riser: Riser }, requested: MonitorLayout) {
+  const centered = centeredHeavy(model, requested);
+  if (centered) return centered;
+  // Start directly below the installed clamps, even if the riser is off center.
+  const clampPositions = Object.fromEntries(model.monitors.screens.map((_, index) => {
+    const { key, clampX } = clampPosition(model.monitors, index, model.deskId, model.riser);
+    return [key, clampX];
+  }));
+  const candidates = shiftedLayouts({ ...requested, clampPositions }, model.deskId, 2);
+  const existing = contacts(model);
+  return candidates.find(monitors => {
+    const trial = { ...model, monitors };
+    return existing.length ? !checkChange(model, trial) : !contacts(trial).length;
+  });
 }
 
 export function fitRiser(model: StartingSetup, finish?: Placement['riser']['finish']) {
@@ -113,21 +170,11 @@ export function fitRiser(model: StartingSetup, finish?: Placement['riser']['fini
     }
   }
 
-  const desktopClamps = reset.screens.flatMap((_, index) => {
-    const clamp = clampPosition(reset, index, deskId);
-    return clamp.key === index ? [clamp] : [];
-  });
-  if (desktopClamps.length) {
-    const min = Math.max(...desktopClamps.map(({ clampX, limit }) => -limit - clampX));
-    const max = Math.min(...desktopClamps.map(({ clampX, limit }) => limit - clampX));
-    const shifts = [...new Set([...offsets(Math.max(-min, max), 24).filter((x) => x >= min && x <= max), min, max])]
-      .sort((a, b) => Math.abs(a) - Math.abs(b));
-    for (const x of shelfPositions) {
-      for (const shift of shifts) {
-        const clampPositions = Object.fromEntries(desktopClamps.map(({ key, clampX }) => [key, clampX + shift]));
-        const placement = place(x, { ...reset, clampPositions }, cover);
-        if (fits(placement)) return { placement, resetMonitors: true };
-      }
+  const candidates = shiftedLayouts(reset, deskId, 24);
+  for (const x of shelfPositions) {
+    for (const candidate of candidates) {
+      const placement = place(x, candidate, cover);
+      if (fits(placement)) return { placement, resetMonitors: true };
     }
   }
 

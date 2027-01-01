@@ -38,6 +38,32 @@ export function headSwivel(pose: Pose) {
   return ((relative % 360 + 540) % 360) - 180;
 }
 
+// The product listing below specifies 530 mm extension (the guide lists 515.7)
+// and 195–460 mm height. Model extension horizontally to the swivel axis.
+// Pivot heights and the reach split are estimates from the two-part elbow in
+// https://images.secretlab.co/theme/common/spec-heavy-duty-monitor-arms.png
+const heavy = { reach: 530, minHeight: 195, maxHeight: 460, pivot: 95, run: 240, rise: 195, joint: 70 };
+// Estimated from the assembly guide, p. 2 (parts A, B and E), scaled to
+// the 100 mm hole pattern. The grips kick back away from the panel.
+// https://blog.secretlab.co/stories/domidul/uploads/2024/05/handles.jpg
+// Estimated tip-to-tip span against the 100 mm VESA pattern:
+// https://images.secretlab.co/main/MAG-MONARM1H-BLK-v2.jpg
+const gripHalfSpan = 435 / 2;
+export const heavyHardware = {
+  wrist: 50, railX: 70, railWidth: 17, socketY: 36, bendY: gripHalfSpan - 71,
+  tipY: gripHalfSpan, depth: 18, setback: 20, gripHeight: 19,
+} as const;
+export function wristOffset(mount: MountKind, yaw: number): Vec {
+  const distance = mount === 'heavy' ? heavyHardware.wrist : 0;
+  return [distance * Math.sin(radians(yaw)), 0, distance * Math.cos(radians(yaw))];
+}
+const elbowHeight = heavy.pivot + heavy.rise + heavy.joint;
+const upperLength = heavy.reach - heavy.run;
+const heavyLift = {
+  min: degrees(Math.asin((heavy.minHeight - elbowHeight) / upperLength)),
+  max: degrees(Math.asin((heavy.maxHeight - elbowHeight) / upperLength)),
+};
+
 export const mountSpecs = {
   single: {
     name: 'MAGNUS Single Monitor Arm', reach: 515.7, links: [245, 270.7], lowerRise: 101, tilt: [-90, 70],
@@ -50,7 +76,8 @@ export const mountSpecs = {
     manual: 'https://assets.secretlab.co/assets/magnus-pro-usermanual_secretlabmagnusdualmonitorarm_en_220615_expanded.pdf#page=2',
   },
   heavy: {
-    name: 'MAGNUS Heavy Duty Monitor Arm', reach: 530, links: [242, 288], lowerRise: 104, tilt: [-20, 20],
+    name: 'MAGNUS Heavy Duty Monitor Arm', reach: heavy.reach, lowerRun: heavy.run,
+    links: [Math.hypot(heavy.run, heavy.rise), upperLength], lowerRise: heavy.rise, tilt: [-20, 20],
     maxSize: 57, minSize: 34, minMass: 8, maxMass: 16, source: 'https://secretlab.co/products/magnus-heavy-duty-monitor-arm',
     manual: 'https://assets.secretlab.co/assets/secretlab-magnus-monitor-arm-heavy-duty-edition-assembly-guide-en.pdf#page=2',
   },
@@ -62,6 +89,8 @@ export const mountSpecs = {
   },
 } as const;
 export type MountKind = keyof typeof mountSpecs;
+export const liftRange = (mount: MountKind) => mount === 'heavy' ? heavyLift : poses.lift;
+export const elbowGap = (mount: MountKind) => mount === 'heavy' ? heavy.joint : 0;
 type SingleMount = 'single' | 'heavy';
 
 export interface Monitor {
@@ -190,20 +219,21 @@ function slotKind(layout: Pick<MonitorLayout, 'preset' | 'singleMount'>, screen:
 
 function solvePresetPose(screen: Slot, mount: MountKind): Pose {
   const [first, second] = mountSpecs[mount].links;
-  const pivotHeight = mount === 'vertical' ? screen.pivotHeight : mount === 'heavy' ? 47 : 41;
+  const pivotHeight = mount === 'vertical' ? screen.pivotHeight : mount === 'heavy' ? heavy.pivot : 41;
   const rise = mountSpecs[mount].lowerRise;
   const firstRun = Math.sqrt(first ** 2 - rise ** 2);
   const baseX = mount === screen.mount ? screen.clamp : mount === 'heavy' ? -120 : -145;
-  const [x, y, z] = screen.target;
+  const [x, y, depth] = screen.target;
+  const z = depth - wristOffset(mount, 0)[2];
   const deltaX = x - baseX - screen.connector;
-  const pitch = Math.asin((y - pivotHeight - rise) / second);
+  const pitch = Math.asin((y - pivotHeight - rise - elbowGap(mount)) / second);
   const effective = second * Math.cos(pitch);
   const turn = -Math.sign(screen.connector || deltaX || 1) * Math.acos(
     (deltaX ** 2 + z ** 2 - firstRun ** 2 - effective ** 2) / (2 * firstRun * effective),
   );
   const swivel = Math.atan2(deltaX, z) - Math.atan2(effective * Math.sin(turn), firstRun + effective * Math.cos(turn));
   if (![pitch, swivel, turn].every(Number.isFinite) || Math.abs(degrees(turn)) > poses.elbowYaw.max ||
-      degrees(pitch) < poses.lift.min || degrees(pitch) > poses.lift.max) {
+      degrees(pitch) < liftRange(mount).min || degrees(pitch) > liftRange(mount).max) {
     throw new Error('Preset screen target is outside the preview arm range.');
   }
   return { baseYaw: degrees(swivel), elbowYaw: degrees(turn), lift: degrees(pitch), yaw: 0, tilt: 0, roll: screen.roll ?? 0 };
@@ -242,7 +272,7 @@ export function changeSingleMount(layout: MonitorLayout, kind: SingleMount): Mon
   const screen = layouts[layout.preset][0];
   const current = layout.screens[0];
   if (layout.screens.length !== 1 || !screen || !current || layout.singleMount === kind || !fitsSize(current.diagonal, kind) ||
-      ((layout.mountSurface === 'riser' || current.laptop) && kind === 'heavy')) return layout;
+      (current.laptop && kind === 'heavy')) return layout;
   return { ...layout, singleMount: kind, screens: [{
     ...current,
     pose: { ...solvePresetPose(screen, kind), yaw: current.pose.yaw,
@@ -279,8 +309,14 @@ export function supportsRiserMount(layout: MonitorLayout) {
   if (!layout.screens.length || layout.screens.length > 2) return false;
   return slotsFor(layout).every((slot) => {
     const kind = slotKind(layout, slot);
-    return kind === 'single' || kind === 'dual';
+    return kind === 'single' || kind === 'dual' || kind === 'heavy';
   });
+}
+
+export function riserMountWarning(layout: MonitorLayout) {
+  if (layout.mountSurface === 'riser' && slotsFor(layout).some(slot => slotKind(layout, slot) === 'heavy')) {
+    return 'Warning: Heavy Duty arm compatibility with the desk riser is unverified. Check with Secretlab before installing.';
+  }
 }
 
 export function changeMountSurface(layout: MonitorLayout, surface: MonitorLayout['mountSurface']): MonitorLayout {
@@ -313,7 +349,7 @@ export function screenRig(layout: MonitorLayout, index: number, deskId: DeskId, 
   const mount = slotKind(layout, slot);
   const position = clampPosition(layout, index, deskId, riser);
   const pivot: Vec = [position.clampX + slot.connector,
-    position.surfaceY + (mount === 'vertical' ? slot.pivotHeight : mount === 'heavy' ? 47 : 41), position.edge + 35];
+    position.surfaceY + (mount === 'vertical' ? slot.pivotHeight : mount === 'heavy' ? heavy.pivot : 41), position.edge + 35];
   return { ...position, mount, pivot, ...armPoints(mount, pivot, screen.pose) };
 }
 
@@ -323,11 +359,15 @@ export function armPoints(mount: MountKind, pivot: Vec, pose: Pose) {
   const firstRun = Math.sqrt(first ** 2 - rise ** 2);
   const yaw = radians(pose.baseYaw);
   const turn = yaw + radians(pose.elbowYaw);
-  const lift = radians(pose.lift);
-  const elbow: Vec = [pivot[0] + firstRun * Math.sin(yaw), pivot[1] + rise, pivot[2] + firstRun * Math.cos(yaw)];
-  const vesa: Vec = [elbow[0] + second * Math.cos(lift) * Math.sin(turn), elbow[1] + second * Math.sin(lift),
+  const range = liftRange(mount);
+  const lift = radians(bounded(pose.lift, range.min, range.max));
+  const lowerElbow: Vec = [pivot[0] + firstRun * Math.sin(yaw), pivot[1] + rise, pivot[2] + firstRun * Math.cos(yaw)];
+  const elbow: Vec = [lowerElbow[0], lowerElbow[1] + elbowGap(mount), lowerElbow[2]];
+  const wrist: Vec = [elbow[0] + second * Math.cos(lift) * Math.sin(turn), elbow[1] + second * Math.sin(lift),
     elbow[2] + second * Math.cos(lift) * Math.cos(turn)];
-  return { elbow, vesa };
+  const offset = wristOffset(mount, pose.yaw);
+  const vesa: Vec = [wrist[0] + offset[0], wrist[1], wrist[2] + offset[2]];
+  return { lowerElbow, elbow, wrist, vesa };
 }
 
 export function fitsSize(diagonal: number, kind: MountKind) {
@@ -392,12 +432,16 @@ export function parseMonitorLayout(value: unknown): MonitorLayout {
       throw new Error('This setup contains a laptop attachment on an unsupported arm.');
     }
     for (const key of Object.keys(poses) as (keyof Pose)[]) {
-      const range = key === 'tilt' ? tiltRange(kind, laptop) : key === 'roll' && laptop ? { min: 0, max: 0 } : poses[key];
+      const range = key === 'lift' ? { min: Math.min(poses.lift.min, liftRange(kind).min), max: poses.lift.max }
+        : key === 'tilt' ? tiltRange(kind, laptop) : key === 'roll' && laptop ? { min: 0, max: 0 } : poses[key];
       if (!record(rawPose) || !number(rawPose[key], range.min, range.max)) {
         throw new Error('This setup contains a joint angle outside the preview range.');
       }
       pose[key] = rawPose[key];
     }
+    // Older Heavy Duty saves used the standard arm's wider angular stops.
+    const lift = liftRange(kind);
+    pose.lift = bounded(pose.lift, lift.min, lift.max);
     const screen: Monitor = { diagonal, ratio, width, height, depth, bezel, radius, mass, vesa,
       offsetX, offsetY, recess, pose, ...(laptop && { laptop }) };
     const issue = monitorProblem(screen);

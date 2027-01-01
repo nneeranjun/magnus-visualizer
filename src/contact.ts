@@ -6,7 +6,7 @@ import { Matrix4 } from 'three/src/math/Matrix4.js';
 import { Vector3 } from 'three/src/math/Vector3.js';
 import { getDesk } from './catalog';
 import { coverGeometry, coverRotation, deskGeometry, legGeometry, preview, trayGeometry } from './geometry';
-import { armPoints, mountSpecs, offersDualMount, clampKey, clampGeometry, clampPosition, curveDepth, headOffset, headSwivel, poses, screenRig, tiltRange, screenSize, type MonitorLayout, type Pose } from './monitors';
+import { armPoints, mountSpecs, offersDualMount, clampKey, clampGeometry, clampPosition, curveDepth, heavyHardware, headOffset, headSwivel, poses, screenRig, tiltRange, screenSize, type MonitorLayout, type Pose } from './monitors';
 import { riserGeometry, riserPlacement, type Riser } from './riser';
 import { ethernetGeometry } from './ethernet';
 import { pcGeometry } from './pcMount';
@@ -16,7 +16,7 @@ import { laptopHinge, laptopParts, laptopPreview } from './laptop';
 import type { Point, Setup } from './setup';
 
 type Model = Pick<Setup, 'deskId' | 'height' | 'cover' | 'monitors' | 'riser' | 'ethernet' | 'magpad' | 'pcMount' | 'hanger' | 'casters' | 'boomArm' | 'micModel' | 'boomPose' | 'boomX' | 'speakerModel' | 'speakerStands' | 'speakerAim' | 'speakerPositions'>;
-type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'head' | 'clamp' | 'accessory';
+type Kind = 'desk' | 'lid' | 'screen' | 'arm' | 'joint' | 'handle' | 'head' | 'clamp' | 'accessory';
 type Axes = [Vector3, Vector3, Vector3];
 
 interface Body {
@@ -46,7 +46,7 @@ export function headRotation(pose: Pose): [number, number, number, 'YXZ'] {
 }
 
 export function linkDimensions(heavy: boolean) {
-  return { width: heavy ? 49 : 37, thickness: heavy ? 41 : 32, endInset: 14.5 };
+  return { width: heavy ? 49 : 37, thickness: heavy ? 54 : 32, endInset: 14.5 };
 }
 
 function rotatedAxes(rotation: Euler): Axes {
@@ -195,13 +195,30 @@ function displayBodies(model: Pick<Model, 'deskId' | 'monitors' | 'riser'>): Bod
       }
     }
     const behindPlate = new Vector3(0, 0, headOffset - 3).applyEuler(rotation).add(vesa);
-    const plateSize: Point = screen.laptop ? [laptopPreview.adapterWidth, laptopPreview.adapterHeight, 4] : [heavy ? 124 : 115, 113, 4];
+    const plateSize: Point = screen.laptop ? [laptopPreview.adapterWidth, laptopPreview.adapterHeight, 4] : [heavy ? 116 : 115, 113, 4];
     bodies.push(box(armName, 'head', plateSize, behindPlate, axes, index, mount));
     const headHousing = new Vector3(0, 0, 1).applyEuler(rotation).add(vesa);
     bodies.push(box(armName, 'head', [heavy ? 58 : 48, 52, 45], headHousing, axes, index, mount));
 
+    if (heavy) {
+      const h = heavyHardware;
+      const handle = (at: Point, size: Point) => bodies.push(box(armName + ' handle', 'handle', size,
+        new Vector3(...at).applyEuler(rotation).add(vesa), axes, index, mount));
+      const centerZ = headOffset - 6 - h.depth / 2;
+      for (const sign of [-1, 1]) {
+        handle([0, sign * (h.tipY - h.gripHeight / 2), centerZ - h.setback],
+          [2 * h.railX + h.railWidth, h.gripHeight, h.depth]);
+        handle([sign * h.railX, 0, centerZ], [h.railWidth, 2 * h.bendY, h.depth]);
+        for (const end of [-1, 1]) {
+          handle([sign * h.railX, end * (h.bendY + h.tipY) / 2, centerZ - h.setback / 2],
+            [h.railWidth, h.tipY - h.bendY, h.depth + h.setback]);
+        }
+      }
+      bodies.push(box(armName + ' wrist', 'head', [46, 44, h.wrist + 40],
+        new Vector3(...rig.wrist).lerp(vesa, 0.5), rotatedAxes(new Euler(0, screen.pose.yaw * Math.PI / 180, 0)), index, mount));
+    }
     const dimensions = linkDimensions(heavy);
-    for (const [section, from, to] of [['lower', rig.pivot, rig.elbow], ['upper', rig.elbow, rig.vesa]] as const) {
+    for (const [section, from, to] of [['lower', rig.pivot, rig.lowerElbow], ['upper', rig.elbow, rig.wrist]] as const) {
       const start = new Vector3(...from);
       const end = new Vector3(...to);
       const delta = end.clone().sub(start);
@@ -221,6 +238,13 @@ function displayBodies(model: Pick<Model, 'deskId' | 'monitors' | 'riser'>): Bod
       bodies.push(body);
     }
 
+    if (heavy) {
+      const gap = rig.elbow[1] - rig.lowerElbow[1];
+      bodies.push(box(armName + ' elbow', 'joint', [48, gap + 49, 48],
+        new Vector3(...rig.elbow).addScaledVector(cardinal[1], -gap / 2), cardinal, index, mount));
+      bodies.push(box(armName + ' base', 'clamp', [46, rig.pivot[1] - rig.surfaceY - 5, 46],
+        new Vector3(rig.pivot[0], (rig.pivot[1] + rig.surfaceY + 5) / 2, rig.pivot[2]), cardinal, index, mount));
+    }
     if (!clamps.has(mount)) {
       clamps.add(mount);
       const { plateWidth, backProjection, bite, lowerContactY } = clampGeometry(kind, rig.edge, rig.thickness);
@@ -332,6 +356,9 @@ export function tabletopSpeakerBounds(model: SpeakerGeometry, bottom: number, to
 
 function checks(a: Body, b: Body) {
   if (a.owner === b.owner && (
+    a.kind === 'handle' && (b.kind === 'handle' || b.kind === 'screen') ||
+    b.kind === 'handle' && a.kind === 'screen' ||
+    a.kind === 'joint' && b.kind === 'arm' || a.kind === 'arm' && b.kind === 'joint' ||
     a.kind === 'screen' && b.kind === 'screen' || a.kind === 'head' || b.kind === 'head'
   )) return false;
   // Connections between an arm and its own installed clamp/post are intentional.
