@@ -7,7 +7,7 @@ import { highlightAccessory } from './accessoryHover';
 import { Euler, Matrix4, Mesh, Plane, Quaternion, Raycaster, Vector2, Vector3, type Object3D } from 'three';
 import { DESK_HEIGHT } from './catalog';
 import { tiltPose } from './monitorTools';
-import { armPoints, poses, screenRig, type Pose } from './monitors';
+import { armPoints, liftRange, poses, screenRig, type Pose } from './monitors';
 import { dragArmPose, dragMonitorPose, type ArmSection } from './armDragPose';
 import { coverRotation, deskGeometry, mm, preview as dimensions } from './geometry';
 import { guardBoomPose, guardBoomSlide, guardSpeakerAim, guardSpeakerSlide, guardCover, guardHanger, guardHeight, guardMonitors, guardRiser, headRotation, withPose, type Contact } from './contact';
@@ -445,7 +445,9 @@ export function useSceneDrag(
             } });
           };
         }
-        const applyPose = (current: Adjustment, next: Pose) => check(current, withPose(current.monitors, index, next));
+        const lift = liftRange(rig.mount);
+        const applyPose = (current: Adjustment, next: Pose) => check(current, withPose(current.monitors, index,
+          { ...next, lift: bounded(next.lift, lift.min, lift.max) }));
         if (section === 'screen') {
           const mode = forcedSwivel || swivelStart ? 'aim' : layout.screens[index].laptop ? 'position' : monitorDragMode;
           if (mode === 'tilt') {
@@ -476,7 +478,7 @@ export function useSceneDrag(
             let latched: MonitorSnap | undefined;
             return (current, x, y) => {
               const target: Pixel = [anchorX + x, anchorY + y];
-              const trial = dragMonitorPose(current.monitors.screens[index].pose, target, depth, project);
+              const trial = dragMonitorPose(current.monitors.screens[index].pose, target, depth, project, lift);
               if (dragSnap && !screen.laptop) {
                 const snap = nearestMonitorSnap(screenBounds(screen, trial, world(trial)), neighbors, latched, distance);
                 if (snap) {
@@ -487,7 +489,7 @@ export function useSceneDrag(
                   // arm's joint path would otherwise bump the target monitor.
                   for (const clearance of snap.axis === 'y' ? [0, 3, 8, 14] : [0]) {
                     const aligned = dragMonitorPose(trial, [tx + (snap.axis === 'x' ? snap.delta : direction * clearance),
-                      ty + (snap.axis === 'y' ? snap.delta : 0)], tz, world);
+                      ty + (snap.axis === 'y' ? snap.delta : 0)], tz, world, lift);
                     const checked = applyPose(current, aligned);
                     const actual = checked.update.monitors.screens[index].pose;
                     const bounds = screenBounds(screen, actual, world(actual));
@@ -515,7 +517,7 @@ export function useSceneDrag(
               let best = checked.update;
               let remaining = error(stopped);
               for (const axisTarget of [[target[0], safeY], [safeX, target[1]]] as const) {
-                const next = applyPose(checked.update, dragMonitorPose(stopped, axisTarget, safeDepth, project));
+                const next = applyPose(checked.update, dragMonitorPose(stopped, axisTarget, safeDepth, project, lift));
                 const gap = error(next.update.monitors.screens[index].pose);
                 if (gap + 0.5 < remaining) {
                   remaining = gap;
@@ -543,18 +545,18 @@ export function useSceneDrag(
           };
         }
         const from = translated(section === 'lower' ? rig.pivot : rig.elbow);
-        const to = translated(section === 'lower' ? rig.elbow : rig.vesa);
+        const to = translated(section === 'lower' ? rig.lowerElbow : rig.wrist);
         const axis = to.sub(from);
         const distance = hit.clone().sub(from).dot(axis) / axis.lengthSq();
         const grip = bounded(distance, 0.08, 0.96);
         const project = (trial: Pose) => {
-          const { elbow, vesa } = armPoints(rig.mount, rig.pivot, trial);
+          const { lowerElbow, elbow, wrist } = armPoints(rig.mount, rig.pivot, trial);
           return pixel(translated(section === 'lower' ? rig.pivot : elbow)
-            .lerp(translated(section === 'lower' ? elbow : vesa), grip));
+            .lerp(translated(section === 'lower' ? lowerElbow : wrist), grip));
         };
         const anchor = project(pose);
         return (current, x, y) => applyPose(current, dragArmPose(
-          current.monitors.screens[index].pose, section, [anchor[0] + x, anchor[1] + y], project,
+          current.monitors.screens[index].pose, section, [anchor[0] + x, anchor[1] + y], project, lift,
         ));
 
         function check(current: Adjustment, monitors: Setup['monitors']) {

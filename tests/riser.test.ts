@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { deskIds, getDesk } from '../src/catalog';
 import { contacts, guardCover, guardMonitors, guardRiser, spaceSeparateArms, spaceSharedArm } from '../src/contact';
-import { changeDualMount, changeMountSurface, changeSingleMount, riserMountWarning, makeLayout, parseMonitorLayout, screenRig, supportsRiserMount } from '../src/monitors';
+import { changeDualMount, changeMountSurface, changeSingleMount, heavyHardware, headSwivel, riserMountWarning, makeLayout, parseMonitorLayout, screenRig, supportsRiserMount } from '../src/monitors';
 import { riserGeometry, riserPlacement, riserSpec } from '../src/riser';
 import { fitBesideRiser, fitOnInstalledRiser, fitRiser } from '../src/riserFit';
 import { defaultSetup, parseSetup } from '../src/setup';
@@ -113,11 +113,30 @@ describe('MAGNUS Desk Riser', () => {
     const requested = changeMountSurface(monitors, undefined);
     expect(guardMonitors(model, requested).hit).toBeDefined();
     const fit = fitBesideRiser(model, requested);
-    expect(fit?.screens).toEqual(monitors.screens);
+    expect(fit?.screens[0]).toEqual({ ...monitors.screens[0], pose: expect.any(Object) });
+    const rig = screenRig(fit!, 0, deskId, riser);
+    expect(rig.vesa[0]).toBeCloseTo(riser.x);
+    expect(rig.surfaceY).toBe(0);
+    expect(rig.vesa[1] - heavyHardware.tipY).toBeGreaterThan(riserSpec.platformTop);
+    expect(Math.abs(headSwivel(fit!.screens[0].pose))).toBeLessThanOrEqual(90);
+    const remount = fitOnInstalledRiser({ ...model, monitors: fit! }, changeMountSurface(fit!, 'riser'));
+    expect(remount?.monitors.mountSurface).toBe('riser');
+    expect(contacts({ ...model, ...remount })).toEqual([]);
     expect(fit?.singleMount).toBe('heavy');
     expect(fit?.mountSurface).toBeUndefined();
     expect(contacts({ ...model, monitors: fit! })).toEqual([]);
     expect(parseSetup({ ...model, monitors: fit! }).monitors).toEqual(fit);
+  });
+
+  it('checks the lower handle even when the panel clears an off-center riser', () => {
+    const monitors = changeMountSurface(makeLayout('superwide'), 'riser');
+    const model = { ...defaultSetup, riser: { ...riser, x: 120 }, monitors };
+    const fit = fitBesideRiser(model, changeMountSurface(monitors, undefined))!;
+    expect(screenRig(fit, 0, model.deskId, model.riser).vesa[0]).toBeCloseTo(120);
+    const screen = fit.screens[0];
+    const lowered = { ...fit, screens: [{ ...screen, pose: { ...screen.pose, lift: 0 } }] };
+    expect(contacts({ ...model, monitors: lowered })).toContainEqual(
+      expect.objectContaining({ first: 'arm 1 handle', second: 'desk riser' }));
   });
 
   it('keeps the riser layout intact when separate clamps cannot fit at their current spacing', () => {

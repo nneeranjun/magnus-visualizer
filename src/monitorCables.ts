@@ -48,14 +48,14 @@ export function monitorCableRoute(layout: MonitorLayout, index: number, deskId: 
   const fromPort = (x: number, y: number, z: number) => port.clone().add(new Vector3(x, y, z)).applyEuler(rotation).add(pivot);
   const socket = fromPort(0, 0, 0);
   const plug = fromPort(0, 0, -6);
-  const [upperNearHead, upperNearElbow] = armGuide(rig.elbow, rig.vesa,
+  const [upperNearHead, upperNearElbow] = armGuide(rig.elbow, rig.wrist,
     linkDimensions(rig.mount === 'heavy').thickness / 2);
-  const [lowerNearElbow, lowerNearBase] = armGuide(rig.pivot, rig.elbow,
+  const [lowerNearElbow, lowerNearBase] = armGuide(rig.pivot, rig.lowerElbow,
     linkDimensions(rig.mount === 'heavy').thickness / 2);
   // Let the free spans hang below the moving joints, outside the steel links.
   const headLoop = fromPort(0, -22, -34);
   const elbowLoop = upperNearElbow.clone().lerp(lowerNearElbow, 0.5);
-  elbowLoop.y = Math.min(upperNearElbow.y, lowerNearElbow.y, rig.elbow[1] - 19) - 18;
+  elbowLoop.y = Math.min(upperNearElbow.y, lowerNearElbow.y, rig.lowerElbow[1] - 19) - 18;
 
   const desk = deskGeometry(deskId, 0);
   const tray = trayGeometry(deskId);

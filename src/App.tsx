@@ -23,7 +23,7 @@ import { chooseDesk, defaultSetup, type CameraPose, type Setup, type View } from
 import SetupLibrary from './sharing/SetupLibrary';
 import MonitorLayouts, { type LayoutChoice } from './MonitorLayouts';
 import MonitorEditor from './MonitorEditor';
-import { changeMountSurface, makeLaptopLayout, makeLayout, riserMountWarning, screenRig, supportsRiserMount,
+import { changeMountSurface, makeLaptopLayout, makeLayout, mountSpecs, riserMountWarning, screenRig, supportsRiserMount,
   type MonitorLayout } from './monitors';
 import { toggleBoomTuck, checkChange, contactMessage, contacts, guardCover, guardHanger, guardMonitors, spaceSeparateArms, spaceSharedArm, type Contact } from './contact';
 import type { Adjustment, MonitorDragMode } from './useSceneDrag';
@@ -944,6 +944,12 @@ export default function App() {
               <div><dt>Desktop to platform underside</dt><dd>{riserSpec.platformUnderside} mm</dd></div>
             </dl>
             <p className="secondary">Secretlab rates the riser for up to {riserSpec.loadLimit} kg. The clamp jaws, column depth and platform overhang are estimated from the drawings. Arm placement uses a conservative estimate of the illustrated mounting zone. <a href={riserSpec.manual} target="_blank" rel="noreferrer">Assembly guide</a> · <a href={riser.finish === 'white' ? riserSpec.storefront + '?sku=' + riserSpec.whiteSku : riserSpec.storefront} target="_blank" rel="noreferrer">Product specifications</a></p>
+          </details>}
+          {monitors.screens.some((_, i) => screenRig(monitors, i, deskId, riser).mount === 'heavy') && <details>
+            <summary>Heavy Duty arm dimensions and sources</summary>
+            <p className="secondary">Secretlab lists a 195–460 mm height range and 530 mm reach. The assembly guide lists 515.7 mm.
+              This preview uses 530 mm to the swivel joint. Link lengths, pivot positions and handle dimensions are estimated.
+              Check clearances before installation. <a href={mountSpecs.heavy.source} target="_blank" rel="noreferrer">Specifications</a> · <a href={mountSpecs.heavy.manual} target="_blank" rel="noreferrer">Assembly guide</a></p>
           </details>}
           {hasMonitor && <details>
             <summary>Monitor cable routing and sources</summary>

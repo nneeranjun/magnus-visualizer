@@ -1,7 +1,7 @@
 import { alignmentPoses } from './monitorAlignment';
 import { screenBounds } from './monitorSnap';
 import { checkChange, withPose, contacts, guardCover } from './contact';
-import { changeMountSurface, clampPosition, laptopPose, makeLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
+import { changeMountSurface, clampPosition, headSwivel, heavyHardware, mountSpecs, screenSize, laptopPose, makeLayout, screenRig, supportsRiserMount, type MonitorLayout } from './monitors';
 import { riserPlacement, riserSpec } from './riser';
 import type { Riser } from './riser';
 import type { Setup } from './setup';
@@ -59,6 +59,12 @@ export function fitOnInstalledRiser(model: StartingSetup & { riser: Riser }, req
   const layout = changeMountSurface(requested, 'riser');
   if (layout.mountSurface !== 'riser') return;
   const candidates = shelfLayouts(model, layout, model.riser);
+  // Fold a fully extended desktop arm back over the riser on remount.
+  if (model.monitors.mountSurface !== 'riser' && layout.preset === 'superwide' && layout.singleMount === 'heavy') {
+    const pose = makeLayout('superwide').screens[0].pose;
+    const { yaw, tilt, roll } = layout.screens[0].pose;
+    candidates.unshift(withPose(layout, 0, { ...pose, yaw, tilt, roll }));
+  }
   const findFit = (cover: number) => candidates.find((monitors) => !checkChange(model, { ...model, monitors, cover }));
   const clear = findFit(model.cover);
   if (clear) return { monitors: clear, cover: model.cover };
@@ -69,7 +75,37 @@ export function fitOnInstalledRiser(model: StartingSetup & { riser: Riser }, req
   if (monitors) return { monitors, cover: guardCover({ ...model, monitors, cover: lowered }, model.cover).cover };
 }
 
+// At near-full extension a shallow bend can clear the shelf. Try both sides
+// and both elbow solutions, with room below the lower grip and the bezel.
+function centeredHeavy(model: StartingSetup & { riser: Riser }, layout: MonitorLayout) {
+  const screen = layout.screens[0];
+  if (layout.preset !== 'superwide' || layout.singleMount !== 'heavy' ||
+      screen.pose.roll || screen.pose.yaw || screen.pose.tilt) return;
+  const { x } = riserPlacement(model.deskId, model.riser.x);
+  const y = riserSpec.platformTop + Math.max(heavyHardware.tipY, screenSize(screen).height / 2 + screen.offsetY) + 12;
+  const reach = mountSpecs.heavy.reach;
+  const side = model.riser.x > 0 ? -1 : 1;
+  for (const margin of [6, 4, 8, 2, 10, 12]) {
+    for (const direction of [side, -side]) {
+      const clampX = x + direction * (reach - margin);
+      const candidate = { ...layout, clampPositions: { 0: clampX } };
+      const rig = screenRig(candidate, 0, model.deskId, model.riser);
+      if (rig.clampedPosition) continue;
+      for (const depth of [70, 55, 40, 25, 10]) {
+        const target: [number, number, number] = [x + screen.offsetX, y, rig.pivot[2] + heavyHardware.wrist + depth];
+        for (const pose of alignmentPoses(rig, screen.pose, target)) {
+          if (Math.abs(headSwivel(pose)) > 90) continue;
+          const monitors = withPose(candidate, 0, pose);
+          if (!contacts({ ...model, monitors }).length) return monitors;
+        }
+      }
+    }
+  }
+}
+
 export function fitBesideRiser(model: StartingSetup & { riser: Riser }, requested: MonitorLayout) {
+  const centered = centeredHeavy(model, requested);
+  if (centered) return centered;
   // Start directly below the installed clamps, even if the riser is off center.
   const clampPositions = Object.fromEntries(model.monitors.screens.map((_, index) => {
     const { key, clampX } = clampPosition(model.monitors, index, model.deskId, model.riser);
